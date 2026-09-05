@@ -1,0 +1,37 @@
+﻿
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.14.36301.6 d17.14
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SearchBarExtended", "SearchBarExtended.csproj", "{1D773DD0-218F-4BFB-AF40-D45924B24AC4}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		3.11-Debug|Any CPU = 3.11-Debug|Any CPU
+		3.11-Release|Any CPU = 3.11-Release|Any CPU
+		4.0-Debug|Any CPU = 4.0-Debug|Any CPU
+		4.0-Release|Any CPU = 4.0-Release|Any CPU
+		4.1-Debug|Any CPU = 4.1-Debug|Any CPU
+		4.1-Release|Any CPU = 4.1-Release|Any CPU
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{1D773DD0-218F-4BFB-AF40-D45924B24AC4}.3.11-Debug|Any CPU.ActiveCfg = 3.11-Debug|Any CPU
+		{1D773DD0-218F-4BFB-AF40-D45924B24AC4}.3.11-Debug|Any CPU.Build.0 = 3.11-Debug|Any CPU
+		{1D773DD0-218F-4BFB-AF40-D45924B24AC4}.3.11-Release|Any CPU.ActiveCfg = 3.11-Release|Any CPU
+		{1D773DD0-218F-4BFB-AF40-D45924B24AC4}.3.11-Release|Any CPU.Build.0 = 3.11-Release|Any CPU
+		{1D773DD0-218F-4BFB-AF40-D45924B24AC4}.4.0-Debug|Any CPU.ActiveCfg = 4.0-Debug|Any CPU
+		{1D773DD0-218F-4BFB-AF40-D45924B24AC4}.4.0-Debug|Any CPU.Build.0 = 4.0-Debug|Any CPU
+		{1D773DD0-218F-4BFB-AF40-D45924B24AC4}.4.0-Release|Any CPU.ActiveCfg = 4.0-Release|Any CPU
+		{1D773DD0-218F-4BFB-AF40-D45924B24AC4}.4.0-Release|Any CPU.Build.0 = 4.0-Release|Any CPU
+		{1D773DD0-218F-4BFB-AF40-D45924B24AC4}.4.1-Debug|Any CPU.ActiveCfg = 4.1-Debug|Any CPU
+		{1D773DD0-218F-4BFB-AF40-D45924B24AC4}.4.1-Debug|Any CPU.Build.0 = 4.1-Debug|Any CPU
+		{1D773DD0-218F-4BFB-AF40-D45924B24AC4}.4.1-Release|Any CPU.ActiveCfg = 4.1-Release|Any CPU
+		{1D773DD0-218F-4BFB-AF40-D45924B24AC4}.4.1-Release|Any CPU.Build.0 = 4.1-Release|Any CPU
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(ExtensibilityGlobals) = postSolution
+		SolutionGuid = {1AD7055A-42D8-49C6-ADA7-C77F98653474}
+	EndGlobalSection
+EndGlobal

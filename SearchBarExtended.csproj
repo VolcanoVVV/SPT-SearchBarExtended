@@ -1,0 +1,191 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="15.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <Import Project="$(MSBuildExtensionsPath)\$(MSBuildToolsVersion)\Microsoft.Common.props" Condition="Exists('$(MSBuildExtensionsPath)\$(MSBuildToolsVersion)\Microsoft.Common.props')" />
+  <Import Project="GamePaths.props" Condition="Exists('GamePaths.props')" />
+  <PropertyGroup>
+    <Configuration Condition=" '$(Configuration)' == '' ">Debug</Configuration>
+    <Platform Condition=" '$(Platform)' == '' ">AnyCPU</Platform>
+    <ProjectGuid>{1D773DD0-218F-4BFB-AF40-D45924B24AC4}</ProjectGuid>
+    <OutputType>Library</OutputType>
+    <RootNamespace>SearchBarExtended</RootNamespace>
+    <AssemblyName>SearchBarExtended</AssemblyName>
+    <TargetFrameworkVersion>v4.7.1</TargetFrameworkVersion>
+    <FileAlignment>512</FileAlignment>
+    <AutoGenerateBindingRedirects>true</AutoGenerateBindingRedirects>
+    <Deterministic>true</Deterministic>
+    <GamePath311 Condition="'$(GamePath311)' == ''">..\..\EFToffline - 3.11.0debug</GamePath311>
+    <GamePath40 Condition="'$(GamePath40)' == ''">..\..\EFToffline - 4.0debug</GamePath40>
+    <GamePath41 Condition="'$(GamePath41)' == ''">..\..\EFToffline - 4.1debug</GamePath41>
+  </PropertyGroup>
+  <PropertyGroup Condition=" '$(Configuration)|$(Platform)' == 'Debug|AnyCPU' ">
+    <PlatformTarget>AnyCPU</PlatformTarget>
+    <DebugSymbols>true</DebugSymbols>
+    <DebugType>full</DebugType>
+    <Optimize>false</Optimize>
+    <OutputPath>bin\Debug\SearchBarExtended\</OutputPath>
+    <DefineConstants>DEBUG;TRACE</DefineConstants>
+    <ErrorReport>prompt</ErrorReport>
+    <WarningLevel>4</WarningLevel>
+  </PropertyGroup>
+  <PropertyGroup Condition=" '$(Configuration)|$(Platform)' == 'Release|AnyCPU' ">
+    <PlatformTarget>AnyCPU</PlatformTarget>
+    <DebugType>pdbonly</DebugType>
+    <Optimize>true</Optimize>
+    <OutputPath>bin\Release\SearchBarExtended\</OutputPath>
+    <DefineConstants>TRACE</DefineConstants>
+    <ErrorReport>prompt</ErrorReport>
+    <WarningLevel>4</WarningLevel>
+  </PropertyGroup>
+  <PropertyGroup Condition=" '$(Configuration)|$(Platform)' == '3.11-Debug|AnyCPU' ">
+    <GameVersion>3.11</GameVersion>
+    <GamePath Condition="'$(GamePath)' == ''">$(GamePath311)</GamePath>
+    <PlatformTarget>AnyCPU</PlatformTarget>
+    <DebugSymbols>true</DebugSymbols>
+    <DebugType>full</DebugType>
+    <Optimize>false</Optimize>
+    <OutputPath>bin\3.11\Debug\SearchBarExtended\</OutputPath>
+    <DefineConstants>DEBUG;TRACE;SPT_3_11</DefineConstants>
+    <ErrorReport>prompt</ErrorReport>
+    <WarningLevel>4</WarningLevel>
+  </PropertyGroup>
+  <PropertyGroup Condition=" '$(Configuration)|$(Platform)' == '3.11-Release|AnyCPU' ">
+    <GameVersion>3.11</GameVersion>
+    <GamePath Condition="'$(GamePath)' == ''">$(GamePath311)</GamePath>
+    <PlatformTarget>AnyCPU</PlatformTarget>
+    <DebugType>pdbonly</DebugType>
+    <Optimize>true</Optimize>
+    <OutputPath>bin\3.11\Release\SearchBarExtended\</OutputPath>
+    <DefineConstants>TRACE;SPT_3_11</DefineConstants>
+    <ErrorReport>prompt</ErrorReport>
+    <WarningLevel>4</WarningLevel>
+  </PropertyGroup>
+  <PropertyGroup Condition=" '$(Configuration)|$(Platform)' == '4.0-Debug|AnyCPU' ">
+    <GameVersion>4.0</GameVersion>
+    <GamePath Condition="'$(GamePath)' == ''">$(GamePath40)</GamePath>
+    <PlatformTarget>AnyCPU</PlatformTarget>
+    <DebugSymbols>true</DebugSymbols>
+    <DebugType>full</DebugType>
+    <Optimize>false</Optimize>
+    <OutputPath>bin\4.0\Debug\SearchBarExtended\</OutputPath>
+    <DefineConstants>DEBUG;TRACE;SPT_4_0</DefineConstants>
+    <ErrorReport>prompt</ErrorReport>
+    <WarningLevel>4</WarningLevel>
+  </PropertyGroup>
+  <PropertyGroup Condition=" '$(Configuration)|$(Platform)' == '4.0-Release|AnyCPU' ">
+    <GameVersion>4.0</GameVersion>
+    <GamePath Condition="'$(GamePath)' == ''">$(GamePath40)</GamePath>
+    <PlatformTarget>AnyCPU</PlatformTarget>
+    <DebugType>pdbonly</DebugType>
+    <Optimize>true</Optimize>
+    <OutputPath>bin\4.0\Release\SearchBarExtended\</OutputPath>
+    <DefineConstants>TRACE;SPT_4_0</DefineConstants>
+    <ErrorReport>prompt</ErrorReport>
+    <WarningLevel>4</WarningLevel>
+  </PropertyGroup>
+  <PropertyGroup Condition=" '$(Configuration)|$(Platform)' == '4.1-Debug|AnyCPU' ">
+    <GameVersion>4.1</GameVersion>
+    <GamePath Condition="'$(GamePath)' == ''">$(GamePath41)</GamePath>
+    <PlatformTarget>AnyCPU</PlatformTarget>
+    <DebugSymbols>true</DebugSymbols>
+    <DebugType>full</DebugType>
+    <Optimize>false</Optimize>
+    <OutputPath>bin\4.1\Debug\SearchBarExtended\</OutputPath>
+    <DefineConstants>DEBUG;TRACE;SPT_4_1</DefineConstants>
+    <ErrorReport>prompt</ErrorReport>
+    <WarningLevel>4</WarningLevel>
+  </PropertyGroup>
+  <PropertyGroup Condition=" '$(Configuration)|$(Platform)' == '4.1-Release|AnyCPU' ">
+    <GameVersion>4.1</GameVersion>
+    <GamePath Condition="'$(GamePath)' == ''">$(GamePath41)</GamePath>
+    <PlatformTarget>AnyCPU</PlatformTarget>
+    <DebugType>pdbonly</DebugType>
+    <Optimize>true</Optimize>
+    <OutputPath>bin\4.1\Release\SearchBarExtended\</OutputPath>
+    <DefineConstants>TRACE;SPT_4_1</DefineConstants>
+    <ErrorReport>prompt</ErrorReport>
+    <WarningLevel>4</WarningLevel>
+  </PropertyGroup>
+  <PropertyGroup>
+    <GameVersion Condition="'$(GameVersion)' == ''">4.0</GameVersion>
+    <GamePath Condition="'$(GamePath)' == ''">$(GamePath40)</GamePath>
+    <PluginOutputPath Condition="'$(PluginOutputPath)' == ''">$(GamePath)\BepInEx\plugins\SearchBarExtended</PluginOutputPath>
+    <DeployToGame Condition="'$(DeployToGame)' == ''">true</DeployToGame>
+  </PropertyGroup>
+  <PropertyGroup>
+    <StartupObject />
+  </PropertyGroup>
+  <ItemGroup>
+    <None Include="App.config" />
+	<None Include="build-release.ps1" />
+	<None Include="THIRD_PARTY_NOTICES.md" />
+  </ItemGroup>
+  <ItemGroup>
+	<Compile Include="Patch\CategorySearchHighlight.cs" />
+	<Compile Include="Patch\CategorySearchHistory.cs" />
+    <Compile Include="Patch\FleaSearchFix.cs" />
+	<Compile Include="Patch\PinyinSearch.cs" />
+	<Compile Include="Patch\StashSearchFix.cs" />
+    <Compile Include="Patch\TaskSearchBar.cs" />
+    <Compile Include="Patch\TaskSearchFilter.cs" />
+	<Compile Include="Properties\AssemblyInfo.cs" />
+    <Compile Include="Setting.cs" />
+    <Compile Include="plugin.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <Reference Include="0Harmony">
+      <HintPath>$(GamePath)\BepInEx\core\0Harmony.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="Assembly-CSharp">
+      <HintPath>$(GamePath)\EscapeFromTarkov_Data\Managed\Assembly-CSharp.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="BepInEx">
+      <HintPath>$(GamePath)\BepInEx\core\BepInEx.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+	<Reference Include="Comfort">
+	  <HintPath>$(GamePath)\EscapeFromTarkov_Data\Managed\Comfort.dll</HintPath>
+	  <Private>False</Private>
+	</Reference>
+	<Reference Include="hyjiacan.py4n">
+	  <HintPath>lib\hyjiacan.py4n.dll</HintPath>
+	  <Private>True</Private>
+	</Reference>
+    <Reference Include="Sirenix.Serialization, Version=1.0.0.0, Culture=neutral, processorArchitecture=MSIL">
+      <SpecificVersion>False</SpecificVersion>
+      <HintPath>$(GamePath)\EscapeFromTarkov_Data\Managed\Sirenix.Serialization.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="Unity.TextMeshPro, Version=0.0.0.0, Culture=neutral, processorArchitecture=MSIL">
+      <SpecificVersion>False</SpecificVersion>
+      <HintPath>$(GamePath)\EscapeFromTarkov_Data\Managed\Unity.TextMeshPro.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="UnityEngine">
+      <HintPath>$(GamePath)\EscapeFromTarkov_Data\Managed\UnityEngine.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="UnityEngine.AnimationModule, Version=0.0.0.0, Culture=neutral, processorArchitecture=MSIL">
+      <SpecificVersion>False</SpecificVersion>
+      <HintPath>$(GamePath)\EscapeFromTarkov_Data\Managed\UnityEngine.AnimationModule.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="UnityEngine.CoreModule">
+      <HintPath>$(GamePath)\EscapeFromTarkov_Data\Managed\UnityEngine.CoreModule.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="UnityEngine.UI, Version=1.0.0.0, Culture=neutral, processorArchitecture=MSIL">
+      <SpecificVersion>False</SpecificVersion>
+      <HintPath>$(GamePath)\EscapeFromTarkov_Data\Managed\UnityEngine.UI.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+  </ItemGroup>
+  <ItemGroup />
+  <Target Name="PostBuild" AfterTargets="PostBuildEvent">
+    <MakeDir Directories="$(PluginOutputPath)" Condition="'$(DeployToGame)' == 'true' And Exists('$(GamePath)\BepInEx\plugins')" />
+    <Copy SourceFiles="$(TargetPath)" DestinationFolder="$(PluginOutputPath)\" SkipUnchangedFiles="true" Condition="'$(DeployToGame)' == 'true' And Exists('$(GamePath)\BepInEx\plugins')" />
+	<Copy SourceFiles="$(TargetDir)hyjiacan.py4n.dll" DestinationFolder="$(PluginOutputPath)\" SkipUnchangedFiles="true" Condition="'$(DeployToGame)' == 'true' And Exists('$(TargetDir)hyjiacan.py4n.dll') And Exists('$(GamePath)\BepInEx\plugins')" />
+  </Target>
+  <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />
+</Project>

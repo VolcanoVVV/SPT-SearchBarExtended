@@ -1,0 +1,37 @@
+# Visual Studio / MSBuild
+.vs/
+.vscode/
+.idea/
+[Bb]in/
+[Oo]bj/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+*.cache
+*.pdb
+*.log
+
+# Local build and release output
+artifacts/
+*.zip
+
+# Machine-specific game paths
+GamePaths.props
+
+# EFT / SPT runtime files and decompiled reference source
+Gamecode/
+GameSource/
+sourcecode/
+EscapeFromTarkov_Data/
+BepInEx/
+*.dll
+
+# Keep the redistributable pinyin dependency used by this project
+!lib/
+!lib/hyjiacan.py4n.dll
+
+# OS-generated files
+.DS_Store
+Thumbs.db
+Desktop.ini
