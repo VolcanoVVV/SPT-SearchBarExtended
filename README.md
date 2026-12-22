@@ -1,10 +1,20 @@
-# Volcano SearchBarExtended
+<p align="center">
+  <img src="docs/assets/icon.png" width="200" height="200" alt="Volcano 搜索增强图标">
+</p>
 
-F12 中的名称为 **火山家的搜索栏修复&拓展**。
+<h1 align="center">火山家的搜索栏修复&拓展</h1>
 
-`main` 以 SPT 5.0 IL2CPP 为当前开发目标，保留旧版 Mono 构建配置。[4.1-legacy](https://github.com/VolcanoVVV/SPT-SearchBarExtended/tree/4.1-legacy) 保存迁移前的 Mono 源码。
+<p align="center">
+  <strong>Volcano SearchBarExtended</strong> · SPT 中文搜索、拼音匹配与结果高亮
+</p>
+<p align="center">
+  <a href="https://github.com/VolcanoVVV/SPT-SearchBarExtended/releases/latest">下载 SPT 5.0 版</a> ·
+  <a href="#安装">安装说明</a> ·
+  <a href="#配置">F12 设置</a> ·
+  <a href="CHANGELOG.md">更新日志</a>
+</p>
 
-本模组修复游戏搜索栏对中文短词支持不完整的问题，并为跳蚤市场、手册、预设配装、任务列表和仓库物品选择窗口加入拼音搜索、结果高亮、搜索历史及性能优化。
+在跳蚤市场输入 `ls` 找到“螺栓”，在剧情页输入 `feiji` 跳到提及“飞机”的记录，或在成就页输入 `hg` 找到目标含“海关”的成就。模组支持中文单字、全拼和拼音首字母搜索。
 
 > 这是非官方社区模组，与 Battlestate Games 或 SPT 官方团队无关。
 
@@ -22,6 +32,8 @@ F12 中的名称为 **火山家的搜索栏修复&拓展**。
 - 所有主要功能均可在 BepInEx 配置文件中单独开关和调整。
 
 ## 版本兼容性
+
+`main` 以 SPT 5.0 IL2CPP 为当前开发目标，保留旧版 Mono 构建配置。[4.1-legacy](https://github.com/VolcanoVVV/SPT-SearchBarExtended/tree/4.1-legacy) 保存迁移前的 Mono 源码。
 
 | 功能 | SPT 3.11 Mono | SPT 4.0 Mono | SPT 4.1 Mono | SPT 5.0 IL2CPP |
 | --- | :---: | :---: | :---: | :---: |
