@@ -133,7 +133,7 @@ namespace SearchBarExtended
 
 			EnablePinyinSearch = config.Bind("3. 拼音搜索", "启用拼音搜索", true, "允许使用不带声调的完整拼音搜索中文名称，例如 luoshuan 搜索螺栓。");
 			EnablePinyinInitialSearch = config.Bind("3. 拼音搜索", "启用拼音首字母搜索", true, "允许使用每个汉字的拼音首字母搜索，例如 ls 搜索螺栓。跳蚤市场需要同时将英文数字最小长度设为 2。");
-			EnablePinyinResultHighlight = config.Bind("3. 拼音搜索", "高亮拼音匹配结果", true, "使用拼音或拼音首字母命中任务、跳蚤市场、手册或预设配装文字时，高亮对应的中文字符。");
+			EnablePinyinResultHighlight = config.Bind("3. 拼音搜索", "高亮拼音匹配结果", true, "使用拼音或首字母搜索时，在支持高亮的界面标记对应的中文字符。");
 			PinyinSearchMinimumLength = config.Bind(
 				"3. 拼音搜索",
 				"拼音搜索最小长度",
@@ -146,7 +146,7 @@ namespace SearchBarExtended
 			SearchTaskLocation = config.Bind("3. 任务列表", "允许搜索任务地点", true, "任务地点是否参与搜索匹配。");
 			SearchUnacceptedObjectives = config.Bind("3. 任务列表", "允许搜索未接受的任务目标", false, "是否搜索尚未接受任务的目标内容。");
 			KeepTaskSearchHistoryOnFocus = config.Bind("3. 任务列表", "保持搜索历史", true, "再次打开任务列表时是否保留上次搜索内容。");
-			HighlightColor = config.Bind("3. 任务列表", "高亮颜色设置", DefaultHighlightColor, "任务及分类搜索结果共用的匹配文本高亮颜色。");
+			HighlightColor = config.Bind("3. 任务列表", "高亮颜色设置", DefaultHighlightColor, "各搜索界面共用的匹配文本高亮颜色。");
 
 #if SPT_5_0_IL2CPP
 			BindCharacterSearch(config);

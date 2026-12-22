@@ -1,4 +1,7 @@
 using System;
+using System.IO;
+using System.Reflection.Metadata;
+using System.Reflection.PortableExecutable;
 using SearchBarExtended;
 using SearchBarExtended.Patch;
 using static SearchBarExtended.Patch.SearchHighlight;
@@ -38,7 +41,43 @@ Check(MarkMatchPreservingTags("<color=red>red</color> RED", "red") == $"<color=r
 Check(MarkMatchPreservingTags("a < 5", "5") == $"a < {mark}5</mark>", "literal less-than");
 Check(MarkMatchPreservingTags("abc", "xx") == "abc", "no match");
 Check(MarkMatchPreservingTags("abab", "ab") == $"{mark}ab</mark>{mark}ab</mark>", "adjacent matches");
+Check(PinyinSearch.Matches("陨落星辰", "ylxc"), "story chapter");
+Check(PinyinSearch.Matches("陨落星辰", "yunluoxingchen"), "story full pinyin");
+Check(PinyinSearch.Matches("我和 Mechanic 聊到了坠毁的飞机", "mechanic"), "story mixed text");
+Check(PinyinSearch.Matches("在森林找到飞机", "feiji"), "story objective");
+var marks = new SearchMarks();
+var label = new TMPro.TMP_Text { text = "作为PMC，从塔科夫的每个地区撤离" };
+Check(marks.Apply(label, "cheli") && label.text.EndsWith(mark + "撤离</mark>"), "achievement pinyin highlight");
+Check(marks.Apply(label, "PMC") && !label.text.Contains(mark + "撤离"), "replace query");
+marks.Clear();
+Check(!label.richText && label.text == "作为PMC，从塔科夫的每个地区撤离", "restore original");
+label.text = "旅行家";
+marks.Apply(label, "lxj");
+label.text = "四海为家";
+marks.Clear();
+Check(label.text == "四海为家", "do not overwrite pooled row");
+Check(!marks.Apply(label, "四海", false) && !label.richText, "section highlight off");
+marks.Entire(label);
+Check(label.text == mark + "四海为家</mark>", "metadata highlight");
+marks.Clear();
+const string objective = "以幸存状态撤离海关: 0/1";
+foreach (string term in new[] { "海关", "haiguan", "hg" })
+{
+	label.text = objective;
+	Check(PinyinSearch.Matches(objective, term) && marks.Apply(label, term) &&
+		label.text == $"以幸存状态撤离{mark}海关</mark>: 0/1", "objective tooltip " + term);
+	marks.Clear();
+	Check(label.text == objective && !label.richText, "restore objective tooltip " + term);
+}
+label.text = "我和 <b>Mechanic</b> 聊到了飞机";
+label.richText = true;
+Check(marks.Apply(label, "feiji") && label.text == "我和 <b>Mechanic</b> 聊到了" + mark + "飞机</mark>", "story note pinyin");
+marks.Clear();
+Check(label.richText && label.text == "我和 <b>Mechanic</b> 聊到了飞机", "restore story markup");
 Settings.IsPinyinResultHighlightEnabled = false;
+Check(!SearchMarks.CanHighlight("普通", "putong") && SearchMarks.CanHighlight("普通", "普通"), "metadata pinyin setting");
+Check(!marks.Apply(label, "feiji") && marks.Apply(label, "飞机"), "literal highlight when pinyin highlight off");
+marks.Clear();
 Check(MarkMatchPreservingTags("螺栓", "ls") == "螺栓", "pinyin highlight off");
 Settings.IsPinyinInitialSearchEnabled = false;
 Check(!PinyinSearch.Matches("螺栓", "ls"), "initials off");
@@ -50,7 +89,26 @@ Check(PinyinSearch.Matches("旅行家", "旅行") && !PinyinSearch.Matches("旅�
 Check(!PinyinSearch.Matches("螺栓", "luoshuan"), "pinyin off");
 Check(PinyinSearch.Matches("Test", "TEST"), "literal still works");
 PinyinSearch.Shutdown();
-Console.WriteLine($"PASS {total} search and highlight checks");
+// With an IL2CPP build supplied, check the overload selected by the compiler.
+if (args.Length == 1)
+{
+	using var pe = new PEReader(File.OpenRead(args[0]));
+	var metadata = pe.GetMetadataReader();
+	bool found = false;
+	foreach (var handle in metadata.MemberReferences)
+	{
+		var member = metadata.GetMemberReference(handle);
+		if (metadata.GetString(member.Name) != "AddDisposable" || member.Parent.Kind != HandleKind.TypeReference)
+			continue;
+		var owner = metadata.GetTypeReference((TypeReferenceHandle)member.Parent);
+		if (metadata.GetString(owner.Name) != "CompositeDisposable") continue;
+		var signature = metadata.GetBlobReader(member.Signature);
+		Check(!signature.ReadSignatureHeader().IsGeneric, "avoid AddDisposable<System.Action>");
+		found = true;
+	}
+	Check(found, "IL2CPP cleanup callback registered");
+}
+Console.WriteLine($"PASS {total} regression checks");
 
 namespace SearchBarExtended
 {
@@ -67,6 +125,16 @@ namespace SearchBarExtended
 	{
 		internal static void LogInfo(string message) => Console.WriteLine(message);
 		internal static void LogError(string message) => throw new Exception(message);
+	}
+}
+
+namespace TMPro
+{
+	internal sealed class TMP_Text
+	{
+		public string text;
+		public bool richText;
+		public int GetInstanceID() => GetHashCode();
 	}
 }
 

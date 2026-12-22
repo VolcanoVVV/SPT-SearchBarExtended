@@ -15,7 +15,7 @@ namespace SearchBarExtended
 	{
 		internal const string PluginGuid = "com.Volcano.searchbarextended";
 		internal const string PluginName = "火山家的搜索栏修复&拓展";
-		internal const string PluginVersion = "1.7.0";
+		internal const string PluginVersion = "1.6.0";
 
 		internal static SearchBarExtendedPlugin Instance { get; private set; }
 
@@ -110,6 +110,11 @@ namespace SearchBarExtended
 				typeof(CharacterTaskLocationPatch),
 				typeof(CharacterTaskTargetsPatch),
 				typeof(CharacterTaskItemsPatch),
+				typeof(StoryChaptersPatch),
+				typeof(StorySelectionPatch),
+				typeof(StoryHistoryPatch),
+				typeof(AchievementHighlightPatch),
+				typeof(AchievementTooltipPatch),
 				typeof(AchievementShowPatch),
 				typeof(AchievementListPatch),
 				typeof(AchievementClosePatch),
@@ -149,8 +154,11 @@ namespace SearchBarExtended
 				var setting = args.ChangedSetting;
 				bool shared = setting == Settings.ModEnabled || setting == Settings.EnablePinyinSearch ||
 					setting == Settings.EnablePinyinInitialSearch || setting == Settings.PinyinSearchMinimumLength;
-				if (shared || setting.Definition.Section == Settings.AchievementsSection)
-					AchievementSearch.OnSettingsChanged();
+				bool highlighting = setting == Settings.HighlightColor || setting == Settings.EnablePinyinResultHighlight;
+				if (shared || highlighting || setting.Definition.Section == Settings.StorySection)
+					StorySearch.OnSettingsChanged(highlighting || setting == Settings.StoryHighlight);
+				if (shared || highlighting || setting.Definition.Section == Settings.AchievementsSection)
+					AchievementSearch.OnSettingsChanged(highlighting || setting == Settings.AchievementHighlight);
 				if (shared || setting.Definition.Section == Settings.CharacterTasksSection)
 					CharacterTaskSearch.Refresh();
 #endif
@@ -180,6 +188,7 @@ namespace SearchBarExtended
 			{
 				Config.SettingChanged -= OnSettingChanged;
 #if SPT_5_0_IL2CPP
+				StorySearch.Shutdown();
 				AchievementSearch.Shutdown();
 #endif
 				QuestSearchFilterManager.Shutdown();

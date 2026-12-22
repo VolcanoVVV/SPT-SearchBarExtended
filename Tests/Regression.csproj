@@ -6,6 +6,7 @@
   <ItemGroup>
     <Compile Include="../Patch/PinyinSearch.cs" />
     <Compile Include="../Patch/SearchHighlight.cs" />
+    <Compile Include="../IL2CPP/SearchMarks.cs" />
     <None Include="../lib/hyjiacan.py4n.dll" Link="hyjiacan.py4n.dll" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

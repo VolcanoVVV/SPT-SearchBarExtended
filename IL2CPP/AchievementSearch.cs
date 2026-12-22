@@ -4,6 +4,7 @@ using Diz.Binding;
 using EFT;
 using EFT.Achievements;
 using EFT.UI;
+using EFT.Quests;
 using HarmonyLib;
 using TMPro;
 using UnityEngine;
@@ -41,6 +42,19 @@ namespace SearchBarExtended.Patch
 		private static void Prefix(AchievementsScreen __instance) => AchievementSearch.Close(__instance);
 	}
 
+	[HarmonyPatch(typeof(AchievementView), nameof(AchievementView.SetupText))]
+	internal static class AchievementHighlightPatch
+	{
+		private static void Postfix(AchievementView __instance) => AchievementSearch.Highlight(__instance);
+	}
+
+	[HarmonyPatch(typeof(TaskConditionsTooltip), nameof(TaskConditionsTooltip.Show))]
+	internal static class AchievementTooltipPatch
+	{
+		private static void Postfix(TaskConditionsTooltip __instance, ConditionCollection conditionsList) =>
+			AchievementSearch.TooltipShown(__instance, conditionsList);
+	}
+
 	internal static class AchievementSearch
 	{
 		[ThreadStatic] internal static bool Building;
@@ -48,6 +62,15 @@ namespace SearchBarExtended.Patch
 		private static EAchievementsSortType _sort;
 		private static bool _ascending;
 		private static TMP_InputField _input;
+		private static LayoutElement _panel;
+		private static float _originalHeight;
+		private static readonly SearchMarks Marks = new();
+		private static readonly SearchMarks TooltipMarks = new();
+		// Hideout customization also uses TaskConditionsTooltip. Only accept the exact
+		// collections that produced a match in the current achievement list.
+		private static readonly System.Collections.Generic.HashSet<IntPtr> ObjectiveMatches = new();
+		private static TaskConditionsTooltip _tooltip;
+		private static ConditionCollection _tooltipConditions;
 		private static TMP_Text _count;
 		private static UnityAction<string> _listener;
 		private static string _query = string.Empty;
@@ -66,9 +89,11 @@ namespace SearchBarExtended.Patch
 					_screen = screen;
 					_query = Settings.AchievementHistory?.Value == true ? _history.Trim() : string.Empty;
 				}
+				Marks.Clear();
+				ResetObjectives();
 				_sort = sort;
 				_ascending = ascending;
-				if (!Settings.ShowAchievementBar || screen == null || screen._achievementsSortPanel == null) return;
+				if (!Settings.ShowAchievementBar || screen == null || screen._progressBar == null) return;
 				if (_input == null) CreateInput(screen);
 				Building = true;
 			}
@@ -81,61 +106,23 @@ namespace SearchBarExtended.Patch
 
 		private static void CreateInput(AchievementsScreen screen)
 		{
-			var header = screen._achievementsSortPanel.GetComponent<RectTransform>();
-			var root = RuntimeCompat.CreateGameObject("AchievementSearchBar", typeof(RectTransform), typeof(LayoutElement), typeof(Image));
-			root.SetActive(false);
-			_input = root.AddComponent<TMP_InputField>();
-			root.GetComponent<LayoutElement>().ignoreLayout = true;
-			var rect = root.GetComponent<RectTransform>();
-			rect.SetParent(header, false);
-			// Use the gap above the column headings, leaving the rarity totals on the right.
-			rect.anchorMin = new Vector2(0.02f, 1.08f);
-			rect.anchorMax = new Vector2(0.86f, 1.74f);
-			rect.offsetMin = rect.offsetMax = Vector2.zero;
-			var style = QuestSearchBarBuilder.GetStashSearchField();
-			var bg = root.GetComponent<Image>();
-			QuestSearchBarBuilder.ApplyBackgroundStyle(bg, null, style);
-			_input.targetGraphic = bg;
-			_input.contentType = TMP_InputField.ContentType.Standard;
-			_input.lineType = TMP_InputField.LineType.SingleLine;
-			_input.richText = false;
-			var viewport = QuestSearchBarBuilder.CreateViewport(rect, style, 115f);
-			TMP_Text Label(RectTransform parent, bool placeholder, string value)
-			{
-				var label = QuestSearchBarBuilder.CreateText(parent, null, style, placeholder, value);
-				if (screen._currentProgressValueText?.font != null && style == null)
-					label.font = screen._currentProgressValueText.font;
-				label.enableAutoSizing = true;
-				label.fontSizeMin = 10f;
-				label.fontSizeMax = 18f;
-				label.alignment = TextAlignmentOptions.MidlineLeft;
-				label.richText = false;
-				return label;
-			}
-			_input.textViewport = viewport;
-			_input.textComponent = Label(viewport, false, string.Empty);
-			_input.placeholder = Label(viewport, true, "搜索成就");
-			_input.placeholder.color = new Color(0.75f, 0.81f, 0.84f, 0.7f);
-			_count = Label(rect, false, string.Empty);
-			_count.name = "Matches";
-			_count.fontSizeMax = 14f;
-			_count.alignment = TextAlignmentOptions.MidlineRight;
-			_count.rectTransform.anchorMin = new Vector2(1f, 0f);
-			_count.rectTransform.offsetMin = new Vector2(-118f, 2f);
-			_count.rectTransform.offsetMax = new Vector2(-42f, -2f);
-			var clear = Label(rect, false, "×");
-			clear.name = "Clear";
-			clear.alignment = TextAlignmentOptions.Center;
-			clear.rectTransform.anchorMin = new Vector2(1f, 0f);
-			clear.rectTransform.offsetMin = new Vector2(-40f, 0f);
-			clear.raycastTarget = true;
-			var button = clear.gameObject.AddComponent<Button>();
-			button.targetGraphic = clear;
-			button.onClick.AddListener((UnityAction)(Action)Clear);
+			// Fill Image -> Bar -> ProgressBar. Insert a real layout row before ProgressBar.
+			var progress = screen._progressBar.transform.parent.parent;
+			var group = progress.parent.GetComponent<VerticalLayoutGroup>();
+			_panel = group.transform.parent.GetComponent<LayoutElement>();
+			_originalHeight = _panel.preferredHeight;
+			_input = CharacterSearchBox.Create("AchievementSearchBar", group.GetComponent<RectTransform>(),
+				screen._currentProgressValueText, "搜索成就", Clear, out _count);
+			var layout = _input.GetComponent<LayoutElement>();
+			layout.layoutPriority = 2;
+			layout.minHeight = layout.preferredHeight = 30f;
+			layout.flexibleHeight = 0f;
+			_input.transform.SetSiblingIndex(progress.GetSiblingIndex());
+			_panel.preferredHeight = _originalHeight + layout.preferredHeight + group.spacing;
 			_input.SetTextWithoutNotify(_query);
 			_listener = RuntimeCompat.CreateUnityAction<string>(Changed);
 			_input.onValueChanged.AddListener(_listener);
-			root.SetActive(true);
+			_input.gameObject.SetActive(true);
 		}
 
 		private static void Clear()
@@ -202,8 +189,81 @@ namespace SearchBarExtended.Patch
 			var template = achievement?.Template;
 			if (template == null) return false;
 			bool Match(string value) => PinyinSearch.Matches(SearchHighlight.StripTags(value), _query);
+			if (Settings.AchievementObjectives.Value && template.ShowConditions && MatchesObjective(achievement))
+				return true;
 			if (Settings.AchievementTitle.Value && Match(template.Title)) return true;
 			if (Settings.AchievementDescription.Value && Match(template.Description)) return true;
+			return MatchesMetadata(achievement, Match);
+		}
+
+		private static bool MatchesObjective(Achievement achievement)
+		{
+			try
+			{
+				var conditions = achievement.Conditions;
+				if (conditions == null || !conditions.TryGetValue(EQuestStatus.AvailableForFinish, out var goals) ||
+					goals == null) return false;
+				foreach (var goal in goals)
+				{
+					if (goal == null) continue;
+					string text = SearchHighlight.StripTags(goal.FormattedDescription);
+					if (string.IsNullOrWhiteSpace(text) || text == goal.id.ToString() ||
+						!PinyinSearch.Matches(text, _query)) continue;
+					ObjectiveMatches.Add(goals.Pointer);
+					return true;
+				}
+			}
+			catch (Exception ex) { Report(ex); }
+			return false;
+		}
+
+		internal static void TooltipShown(TaskConditionsTooltip tooltip, ConditionCollection conditions)
+		{
+			try
+			{
+				TooltipMarks.Clear();
+				_tooltip = null;
+				_tooltipConditions = null;
+				if (_input == null || _screen == null || !_screen.isActiveAndEnabled || conditions == null ||
+					!ObjectiveMatches.Contains(conditions.Pointer)) return;
+				_tooltip = tooltip;
+				_tooltipConditions = conditions;
+				HighlightTooltip();
+			}
+			catch (Exception ex) { Report(ex); }
+		}
+
+		private static void HighlightTooltip()
+		{
+			if (_tooltip == null || _tooltipConditions == null || !Settings.AchievementHighlight.Value ||
+				!Settings.AchievementObjectives.Value || _query.Length == 0) return;
+			var rows = _tooltip._labelsPool;
+			if (rows == null) return;
+			// The game reuses labels. Ignore surplus rows left over from a longer tooltip.
+			int count = Math.Min(rows.Count, _tooltipConditions.Count);
+			for (int i = 0; i < count; i++)
+			{
+				var row = rows[i];
+				if (row == null) continue;
+				TooltipMarks.Apply(row._mainText, _query);
+				TooltipMarks.Apply(row._titleText, _query);
+			}
+		}
+
+		private static void ResetObjectives()
+		{
+			TooltipMarks.Clear();
+			_tooltip = null;
+			_tooltipConditions = null;
+			ObjectiveMatches.Clear();
+		}
+
+		private static string StatusText(Achievement achievement) =>
+			achievement.IsComplete ? "已达成 已完成" : "尚未达成 未完成";
+
+		private static bool MatchesMetadata(Achievement achievement, Func<string, bool> Match)
+		{
+			var template = achievement.Template;
 			if (Settings.AchievementRarity.Value)
 			{
 				string rarity = template.Rarity.ToString();
@@ -216,11 +276,46 @@ namespace SearchBarExtended.Patch
 				ETaskPlayerSide.Pmc => "PMC",
 				_ => "PMC " + template.PlayerSide
 			})) return true;
-			return Settings.AchievementStatus.Value && Match(achievement.IsComplete ? "已达成 已完成" : "尚未达成 未完成");
+			return Settings.AchievementStatus.Value && Match(StatusText(achievement));
 		}
 
-		internal static void OnSettingsChanged()
+		// SetupText runs for every recycled row, including rows scrolled in after filtering.
+		internal static void Highlight(AchievementView view)
 		{
+			if (_input == null || _query.Length == 0 || !Settings.AchievementHighlight.Value) return;
+			try
+			{
+				if (_screen == null || (!Building && !view.transform.IsChildOf(_screen.transform))) return;
+				bool title = Marks.Apply(view._titleText, _query, Settings.AchievementTitle.Value);
+				bool description = Marks.Apply(view._descriptionText, _query, Settings.AchievementDescription.Value);
+				bool status = Marks.Apply(view._unlockDateText, _query, Settings.AchievementStatus.Value);
+				if (title || description || status) return;
+
+				// Rarity, side and completion aliases may have no literal label on the card.
+				var achievement = view.Achievement;
+				if (achievement?.Template == null) return;
+				bool Metadata(string value) => SearchMarks.CanHighlight(value, _query);
+				if (Settings.AchievementStatus.Value && Metadata(StatusText(achievement)))
+					Marks.Entire(view._unlockDateText);
+				else if (MatchesMetadata(achievement, Metadata))
+					Marks.Entire(view._titleText);
+			}
+			catch (Exception ex) { Report(ex); }
+		}
+
+		internal static void OnSettingsChanged(bool highlightOnly)
+		{
+			if (highlightOnly)
+			{
+				Marks.Clear();
+				TooltipMarks.Clear();
+				HighlightTooltip();
+				if (_screen != null && _screen.isActiveAndEnabled && _query.Length > 0)
+				{
+					foreach (var view in _screen.GetComponentsInChildren<AchievementView>(false)) Highlight(view);
+				}
+				return;
+			}
 			if (!Settings.ShowAchievementBar || Settings.AchievementHistory?.Value != true) _history = string.Empty;
 			if (!Settings.ShowAchievementBar)
 			{
@@ -253,6 +348,10 @@ namespace SearchBarExtended.Patch
 		private static void ReleaseInput()
 		{
 			_revision++;
+			Marks.Clear();
+			ResetObjectives();
+			if (_panel != null) _panel.preferredHeight = _originalHeight;
+			_panel = null;
 			if (_input != null)
 			{
 				if (_listener != null) _input.onValueChanged.RemoveListener(_listener);
