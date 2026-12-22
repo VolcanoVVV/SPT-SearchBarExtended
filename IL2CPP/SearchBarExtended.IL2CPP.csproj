@@ -1,0 +1,48 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <Import Project="..\GamePaths.props" Condition="Exists('..\GamePaths.props')" />
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <AssemblyName>SearchBarExtended</AssemblyName>
+    <RootNamespace>SearchBarExtended</RootNamespace>
+    <Version>1.7.0</Version>
+    <DefineConstants>$(DefineConstants);SPT_5_0_IL2CPP</DefineConstants>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <GenerateDependencyFile>false</GenerateDependencyFile>
+    <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    <AssemblySearchPaths>{HintPathFromItem};{RawFileName}</AssemblySearchPaths>
+    <GamePath50 Condition="'$(GamePath50)' == ''">$(MSBuildProjectDirectory)\..\..\..\EFToffline - 5.0debug</GamePath50>
+    <GamePath Condition="'$(GamePath)' == ''">$(GamePath50)</GamePath>
+    <BepInExPath>$(GamePath)\BepInEx</BepInExPath>
+    <OutputPath>$(MSBuildProjectDirectory)\..\bin\5.0-IL2CPP\$(Configuration)\SearchBarExtended\</OutputPath>
+    <PluginOutputPath Condition="'$(PluginOutputPath)' == ''">$(GamePath)\BepInEx\plugins\SearchBarExtended</PluginOutputPath>
+    <DeployToGame Condition="'$(DeployToGame)' == ''">true</DeployToGame>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="*.cs" />
+    <Compile Include="..\plugin.cs" Link="plugin.cs" />
+    <Compile Include="..\Setting.cs" Link="Setting.cs" />
+    <Compile Include="..\Patch\*.cs" Link="Patch\%(Filename)%(Extension)" />
+    <Compile Include="..\Runtime\*.cs" Link="Runtime\%(Filename)%(Extension)" />
+    <Compile Include="..\Properties\AssemblyInfo.cs" Link="Properties\AssemblyInfo.cs" />
+    <None Include="..\lib\hyjiacan.py4n.dll">
+      <Link>hyjiacan.py4n.dll</Link>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+  </ItemGroup>
+  <ItemGroup>
+    <Reference Include="$(BepInExPath)\core\0Harmony.dll;$(BepInExPath)\core\BepInEx.Core.dll;$(BepInExPath)\core\BepInEx.Unity.IL2CPP.dll;$(BepInExPath)\core\Il2CppInterop.Runtime.dll;$(BepInExPath)\core\Il2CppInterop.Common.dll" Private="false" />
+    <Reference Include="$(BepInExPath)\interop\Assembly-CSharp.dll;$(BepInExPath)\interop\CommonExtensions.dll;$(BepInExPath)\interop\Comfort.dll;$(BepInExPath)\interop\Diz.Binding.dll;$(BepInExPath)\interop\PlayerEnums.dll;$(BepInExPath)\interop\Sirenix.Serialization.dll;$(BepInExPath)\interop\Il2Cppmscorlib.dll;$(BepInExPath)\interop\Il2CppSystem*.dll;$(BepInExPath)\interop\Unity.TextMeshPro.dll;$(BepInExPath)\interop\UnityEngine*.dll" Private="false" />
+  </ItemGroup>
+  <Target Name="CheckSptReferences" BeforeTargets="ResolveAssemblyReferences">
+    <Error Condition="!Exists('$(BepInExPath)\core\BepInEx.Unity.IL2CPP.dll')" Text="Set GamePath50 to the root of your SPT 5.0 IL2CPP installation." />
+    <Error Condition="!Exists('$(BepInExPath)\interop\Assembly-CSharp.dll')" Text="Start the client once through the SPT launcher to generate $(BepInExPath)\interop\Assembly-CSharp.dll before building." />
+  </Target>
+  <Target Name="DeployPlugin" AfterTargets="Build" Condition="'$(DeployToGame)' == 'true' And Exists('$(GamePath)\BepInEx\plugins')">
+    <MakeDir Directories="$(PluginOutputPath)" />
+    <Copy SourceFiles="$(TargetPath)" DestinationFolder="$(PluginOutputPath)" SkipUnchangedFiles="true" />
+    <Copy SourceFiles="$(TargetDir)hyjiacan.py4n.dll" DestinationFolder="$(PluginOutputPath)" SkipUnchangedFiles="true" />
+    <Copy SourceFiles="..\THIRD_PARTY_NOTICES.md" DestinationFolder="$(PluginOutputPath)" SkipUnchangedFiles="true" />
+  </Target>
+</Project>

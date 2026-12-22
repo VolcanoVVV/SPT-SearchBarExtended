@@ -27,6 +27,7 @@ body:
         - 仅 3.11
         - 仅 4.0
         - 仅 4.1
+        - 仅 5.0 IL2CPP
     validations:
       required: true
   - type: checkboxes

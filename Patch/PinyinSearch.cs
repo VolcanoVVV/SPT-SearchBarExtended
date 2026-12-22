@@ -93,6 +93,12 @@ namespace SearchBarExtended.Patch
 			return TryGetPinyinMatchRange(text, query, out sourceStart, out sourceLength);
 		}
 
+		internal static bool CanMatchPinyin(string query)
+		{
+			return Settings.IsPinyinSearchEnabled && !string.IsNullOrEmpty(query) && !ContainsCjk(query) &&
+				GetNormalizedQuery(query).Length >= Settings.PinyinSearchMinimumLengthValue;
+		}
+
 		internal static bool TryGetPinyinMatchRange(string text, string query, out int sourceStart, out int sourceLength)
 		{
 			sourceStart = -1;
@@ -120,6 +126,14 @@ namespace SearchBarExtended.Patch
 			if (TryMapRange(index.FullSourceIndices, match, normalizedQuery.Length, out sourceStart, out sourceLength))
 			{
 				return true;
+			}
+
+			// Keep accepting the previous spelling (e.g. luxingjia) for ü syllables.
+			if (index.LegacyPinyin != null && normalizedQuery.IndexOf('u') >= 0)
+			{
+				match = index.LegacyPinyin.IndexOf(normalizedQuery, StringComparison.Ordinal);
+				if (TryMapRange(index.FullSourceIndices, match, normalizedQuery.Length, out sourceStart, out sourceLength))
+					return true;
 			}
 
 			if (Settings.IsPinyinInitialSearchEnabled)
@@ -195,6 +209,7 @@ namespace SearchBarExtended.Patch
 			{
 				StringBuilder fullPinyin = new StringBuilder(text.Length * 3);
 				StringBuilder initials = new StringBuilder();
+				StringBuilder legacy = null;
 				List<int> fullSourceIndices = new List<int>(text.Length * 3);
 				List<int> initialSourceIndices = new List<int>(text.Length);
 				for (int i = 0; i < text.Length; i++)
@@ -216,6 +231,9 @@ namespace SearchBarExtended.Patch
 
 					for (int j = 0; j < normalized.Length; j++)
 					{
+						bool umlaut = normalized[j] == 'v' && IsCjk(character);
+						if (umlaut && legacy == null) legacy = new StringBuilder(fullPinyin.ToString());
+						if (legacy != null) legacy.Append(umlaut ? 'u' : normalized[j]);
 						fullPinyin.Append(normalized[j]);
 						fullSourceIndices.Add(i);
 					}
@@ -240,7 +258,8 @@ namespace SearchBarExtended.Patch
 					fullPinyin.ToString(),
 					initials.ToString(),
 					fullSourceIndices.ToArray(),
-					initialSourceIndices.ToArray());
+					initialSourceIndices.ToArray(),
+					legacy == null ? null : legacy.ToString());
 			}
 			catch (Exception ex)
 			{
@@ -307,6 +326,11 @@ namespace SearchBarExtended.Patch
 				{
 					builder.Append(character);
 				}
+				else if (character == ':' && i > 0 && char.ToLowerInvariant(value[i - 1]) == 'u')
+				{
+					// py4n spells ü as u: in its default toneless format.
+					builder[builder.Length - 1] = 'v';
+				}
 				else if (character == 'ü')
 				{
 					builder.Append('v');
@@ -340,13 +364,15 @@ namespace SearchBarExtended.Patch
 				new int[0]);
 
 			internal readonly string FullPinyin;
+			internal readonly string LegacyPinyin;
 			internal readonly string Initials;
 			internal readonly int[] FullSourceIndices;
 			internal readonly int[] InitialSourceIndices;
 
-			internal PinyinIndex(string fullPinyin, string initials, int[] fullSourceIndices, int[] initialSourceIndices)
+			internal PinyinIndex(string fullPinyin, string initials, int[] fullSourceIndices, int[] initialSourceIndices, string legacyPinyin = null)
 			{
 				FullPinyin = fullPinyin ?? string.Empty;
+				LegacyPinyin = legacyPinyin;
 				Initials = initials ?? string.Empty;
 				FullSourceIndices = fullSourceIndices ?? new int[0];
 				InitialSourceIndices = initialSourceIndices ?? new int[0];

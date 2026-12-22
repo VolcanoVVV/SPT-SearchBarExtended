@@ -46,8 +46,8 @@ namespace SearchBarExtended.Patch
 		private const float SearchCursorTextOffset = 2f;
 		private const float SpinnerSpeed = 180f;
 
-		private static readonly FieldInfo _toggleShowCompleted = AccessTools.Field(typeof(QuestsListView), "_toggleShowCompleted");
-		private static readonly FieldInfo _toggleShowLocked = AccessTools.Field(typeof(QuestsListView), "_toggleShowLocked");
+		private static readonly GameMember _toggleShowCompleted = GameMember.Find(typeof(QuestsListView), "_toggleShowCompleted");
+		private static readonly GameMember _toggleShowLocked = GameMember.Find(typeof(QuestsListView), "_toggleShowLocked");
 #if !SPT_3_11
 		private static TMP_InputField _stashSearchField;
 #endif
@@ -69,12 +69,13 @@ namespace SearchBarExtended.Patch
 			}
 
 			Transform filters = FindChild(view.transform, "Filters");
-			if (filters == null)
+			Transform list = FindList(view, filters);
+			if (filters == null && list == null)
 			{
+				SearchBarExtendedPlugin.LogError("Task search bar could not locate the quest list container.");
 				return;
 			}
 
-			Transform list = FindChild(filters.parent, "List");
 			Transform parent = list != null ? list.parent : filters.parent;
 			if (parent == null)
 			{
@@ -84,7 +85,7 @@ namespace SearchBarExtended.Patch
 			Transform existing = parent.Find(SearchBarName);
 			if (existing != null)
 			{
-				UpdateExistingSearchBar(existing as RectTransform, filters as RectTransform, list as RectTransform, view);
+				UpdateExistingSearchBar(RuntimeCompat.As<RectTransform>(existing), RuntimeCompat.As<RectTransform>(filters), RuntimeCompat.As<RectTransform>(list), view);
 				return;
 			}
 
@@ -92,7 +93,7 @@ namespace SearchBarExtended.Patch
 			Toggle locked = _toggleShowLocked != null ? _toggleShowLocked.GetValue(view) as Toggle : null;
 			Toggle styleSource = completed != null ? completed : locked;
 
-			GameObject root = new GameObject(SearchBarName, typeof(RectTransform), typeof(LayoutElement), typeof(Image), typeof(TMP_InputField));
+			GameObject root = RuntimeCompat.CreateGameObject(SearchBarName, typeof(RectTransform), typeof(LayoutElement), typeof(Image), typeof(TMP_InputField));
 			root.transform.SetParent(parent, false);
 			if (list != null)
 			{
@@ -106,8 +107,8 @@ namespace SearchBarExtended.Patch
 			RectTransform rootRect = root.GetComponent<RectTransform>();
 			ApplyFixedHeight(rootRect, SearchBarHeight);
 
-			RectTransform listRect = list as RectTransform;
-			RectTransform filtersRect = filters as RectTransform;
+			RectTransform listRect = RuntimeCompat.As<RectTransform>(list);
+			RectTransform filtersRect = RuntimeCompat.As<RectTransform>(filters);
 			PositionBetweenFiltersAndList(filtersRect, listRect, rootRect, SearchBarHeight, SearchBarSpacing);
 
 			LayoutElement layout = root.GetComponent<LayoutElement>();
@@ -138,7 +139,7 @@ namespace SearchBarExtended.Patch
 			input.textComponent = text;
 			input.placeholder = placeholder;
 
-			ConfigurePlaceholderBehavior(input, placeholder as TMP_Text);
+			ConfigurePlaceholderBehavior(input, placeholder);
 			SearchIndicator indicator = CreateSearchIndicator(root.transform, stashField);
 			if (indicator != null)
 			{
@@ -238,12 +239,12 @@ namespace SearchBarExtended.Patch
 			}
 
 			_placeholderDefaults[input] = placeholder.text;
-			input.onSelect.AddListener(new UnityAction<string>(_ =>
+			input.onSelect.AddListener(RuntimeCompat.CreateUnityAction<string>(_ =>
 			{
 				placeholder.text = string.Empty;
 				input.ActivateInputField();
 			}));
-			input.onDeselect.AddListener(new UnityAction<string>(_ =>
+			input.onDeselect.AddListener(RuntimeCompat.CreateUnityAction<string>(_ =>
 			{
 				if (string.IsNullOrEmpty(input.text))
 				{
@@ -327,7 +328,7 @@ namespace SearchBarExtended.Patch
 
 		private static SearchIndicator CreateSearchIndicator(Transform parent, TMP_InputField stashField)
 		{
-			RectTransform root = new GameObject("SearchIndicator", typeof(RectTransform)).GetComponent<RectTransform>();
+			RectTransform root = RuntimeCompat.CreateGameObject("SearchIndicator", typeof(RectTransform)).GetComponent<RectTransform>();
 			root.SetParent(parent, false);
 			root.anchorMin = new Vector2(1f, 0.5f);
 			root.anchorMax = new Vector2(1f, 0.5f);
@@ -363,7 +364,7 @@ namespace SearchBarExtended.Patch
 				return null;
 			}
 
-			GameObject go = new GameObject("SearchCursor", typeof(RectTransform), typeof(Image), typeof(SearchCursor));
+			GameObject go = RuntimeCompat.CreateGameObject("SearchCursor", typeof(RectTransform), typeof(Image), typeof(SearchCursor));
 			go.transform.SetParent(text.transform, false);
 			RectTransform rect = go.GetComponent<RectTransform>();
 			rect.anchorMin = new Vector2(0f, 0.5f);
@@ -392,19 +393,19 @@ namespace SearchBarExtended.Patch
 			if (iconSource != null)
 			{
 				icon = Object.Instantiate(iconSource.gameObject, targetParent, false);
-				ResetRect(icon.transform as RectTransform);
+				ResetRect(icon.GetComponent<RectTransform>());
 			}
 			if (loaderSource != null)
 			{
 				loader = Object.Instantiate(loaderSource.gameObject, targetParent, false);
-				ResetRect(loader.transform as RectTransform);
+				ResetRect(loader.GetComponent<RectTransform>());
 				EnsureSpinner(loader);
 			}
 		}
 
 		private static GameObject CreateFallbackIcon(RectTransform parent)
 		{
-			GameObject go = new GameObject("SearchIcon", typeof(RectTransform), typeof(Image));
+			GameObject go = RuntimeCompat.CreateGameObject("SearchIcon", typeof(RectTransform), typeof(Image));
 			go.transform.SetParent(parent, false);
 			RectTransform rect = go.GetComponent<RectTransform>();
 			ResetRect(rect);
@@ -423,10 +424,10 @@ namespace SearchBarExtended.Patch
 			}
 			else
 			{
-				go = new GameObject("SearchLoader", typeof(RectTransform), typeof(Image));
+				go = RuntimeCompat.CreateGameObject("SearchLoader", typeof(RectTransform), typeof(Image));
 				go.transform.SetParent(parent, false);
 			}
-			ResetRect(go.transform as RectTransform);
+			ResetRect(go.GetComponent<RectTransform>());
 			EnsureSpinner(go);
 			return go;
 		}
@@ -506,7 +507,7 @@ namespace SearchBarExtended.Patch
 			return null;
 		}
 
-		private static void ApplyBackgroundStyle(Image target, Toggle source, TMP_InputField stashField)
+		internal static void ApplyBackgroundStyle(Image target, Toggle source, TMP_InputField stashField)
 		{
 			Image stashBg = stashField != null ? stashField.GetComponent<Image>() : null;
 			if (stashBg != null)
@@ -519,7 +520,7 @@ namespace SearchBarExtended.Patch
 				return;
 			}
 
-			Image sourceImage = source != null ? source.targetGraphic as Image : null;
+			Image sourceImage = source != null ? RuntimeCompat.As<Image>(source.targetGraphic) : null;
 			if (sourceImage == null)
 			{
 				target.color = new Color(0f, 0f, 0f, 0.35f);
@@ -531,7 +532,7 @@ namespace SearchBarExtended.Patch
 			target.raycastTarget = true;
 		}
 
-		private static TMP_InputField GetStashSearchField()
+		internal static TMP_InputField GetStashSearchField()
 		{
 #if SPT_3_11
 			return null;
@@ -559,11 +560,11 @@ namespace SearchBarExtended.Patch
 #endif
 		}
 
-		private static RectTransform CreateViewport(Transform parent, TMP_InputField stashField, float extraRight)
+		internal static RectTransform CreateViewport(Transform parent, TMP_InputField stashField, float extraRight)
 		{
 			float padX = stashField != null ? SearchBarPaddingX : 8f;
 			float padY = stashField != null ? SearchBarPaddingY : 3f;
-			GameObject viewport = new GameObject("Viewport", typeof(RectTransform), typeof(RectMask2D));
+			GameObject viewport = RuntimeCompat.CreateGameObject("Viewport", typeof(RectTransform), typeof(RectMask2D));
 			viewport.transform.SetParent(parent, false);
 			RectTransform rect = viewport.GetComponent<RectTransform>();
 			rect.anchorMin = new Vector2(0f, 0f);
@@ -573,9 +574,9 @@ namespace SearchBarExtended.Patch
 			return rect;
 		}
 
-		private static TMP_Text CreateText(RectTransform parent, Toggle styleSource, TMP_InputField stashField, bool isPlaceholder, string text)
+		internal static TMP_Text CreateText(RectTransform parent, Toggle styleSource, TMP_InputField stashField, bool isPlaceholder, string text)
 		{
-			GameObject textGo = new GameObject(isPlaceholder ? "Placeholder" : "Text", typeof(RectTransform), typeof(TextMeshProUGUI));
+			GameObject textGo = RuntimeCompat.CreateGameObject(isPlaceholder ? "Placeholder" : "Text", typeof(RectTransform), typeof(TextMeshProUGUI));
 			textGo.transform.SetParent(parent, false);
 			RectTransform rect = textGo.GetComponent<RectTransform>();
 			rect.anchorMin = new Vector2(0f, 0f);
@@ -592,7 +593,7 @@ namespace SearchBarExtended.Patch
 
 		private static void ApplyTextStyle(TextMeshProUGUI target, Toggle source, TMP_InputField stashField, bool isPlaceholder)
 		{
-			TMP_Text stashText = stashField != null ? (isPlaceholder ? stashField.placeholder as TMP_Text : stashField.textComponent) : null;
+			TMP_Text stashText = stashField != null ? (isPlaceholder ? RuntimeCompat.As<TMP_Text>(stashField.placeholder) : stashField.textComponent) : null;
 			if (stashText != null)
 			{
 				target.font = stashText.font;
@@ -672,14 +673,22 @@ namespace SearchBarExtended.Patch
 			}
 		}
 
+		private static Transform FindList(QuestsListView view, Transform filters)
+		{
+#if SPT_5_0_IL2CPP
+			if (view._displayContainer != null) return view._displayContainer;
+#endif
+			return FindChild(filters != null ? filters.parent : view.transform, "List");
+		}
+
 		private static void RestoreListLayout(QuestsListView view)
 		{
 			if (view == null)
 			{
 				return;
 			}
-			Transform list = FindChild(view.transform, "List");
-			RectTransform listRect = list as RectTransform;
+			Transform list = FindList(view, FindChild(view.transform, "Filters"));
+			RectTransform listRect = RuntimeCompat.As<RectTransform>(list);
 			Vector2 original;
 			if (listRect != null && _listOffsetMaxOriginal.TryGetValue(listRect, out original))
 			{
@@ -757,19 +766,27 @@ namespace SearchBarExtended.Patch
 			}
 		}
 
-		private sealed class SearchSpinner : MonoBehaviour
+		internal sealed class SearchSpinner : MonoBehaviour
 		{
 			public float Speed = SpinnerSpeed;
 
-			private void Update()
+#if SPT_5_0_IL2CPP
+			public SearchSpinner(System.IntPtr pointer) : base(pointer) { }
+#endif
+
+			public void Update()
 			{
 				transform.Rotate(0f, 0f, -Speed * Time.unscaledDeltaTime);
 			}
 		}
 
-		private sealed class SearchCursor : MonoBehaviour
+		internal sealed class SearchCursor : MonoBehaviour
 		{
 			public float Speed = SearchCursorBlinkSpeed;
+
+#if SPT_5_0_IL2CPP
+			public SearchCursor(System.IntPtr pointer) : base(pointer) { }
+#endif
 
 			private Image _image;
 			private TMP_Text _text;
@@ -778,7 +795,7 @@ namespace SearchBarExtended.Patch
 			private bool _active;
 			private bool _forceActive;
 
-			private void Awake()
+			public void Awake()
 			{
 				_image = GetComponent<Image>();
 				_rect = GetComponent<RectTransform>();
@@ -800,7 +817,7 @@ namespace SearchBarExtended.Patch
 				}
 			}
 
-			private void LateUpdate()
+			public void LateUpdate()
 			{
 				if (_image == null || _text == null || _input == null || _rect == null)
 				{

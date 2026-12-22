@@ -1,0 +1,7 @@
+<Project>
+  <PropertyGroup>
+    <BaseIntermediateOutputPath>$(MSBuildProjectDirectory)\obj\5.0-IL2CPP\</BaseIntermediateOutputPath>
+    <MSBuildProjectExtensionsPath>$(MSBuildProjectDirectory)\obj\5.0-IL2CPP\</MSBuildProjectExtensionsPath>
+    <DefaultItemExcludes>$(DefaultItemExcludes);..\bin\**;..\obj\**;..\Gamecode\**;..\artifacts\**</DefaultItemExcludes>
+  </PropertyGroup>
+</Project>

@@ -5,7 +5,7 @@ using UnityEngine;
 
 namespace SearchBarExtended
 {
-	internal static class Settings
+	internal static partial class Settings
 	{
 		private static readonly Color DefaultHighlightColor = new Color(1f, 240f / 255f, 0f, 128f / 255f);
 
@@ -85,7 +85,7 @@ namespace SearchBarExtended
 #if !SPT_3_11
 			FixStashSearch = config.Bind("1. 通用", "仓库搜索优化", true, "为仓库物品选择窗口加入输入防抖、名称缓存与拼音搜索。");
 #endif
-			EnableTaskListSearchBar = config.Bind("1. 通用", "任务列表 搜索栏", true, "任务列表是否显示搜索输入框。");
+			EnableTaskListSearchBar = config.Bind("1. 通用", "任务列表 搜索栏", true, "商人任务列表是否显示搜索输入框。角色任务页使用游戏原有的输入框。");
 
 			FleaSearchCjkMinLength = config.Bind(
 				"2. 跳蚤市场",
@@ -148,6 +148,9 @@ namespace SearchBarExtended
 			KeepTaskSearchHistoryOnFocus = config.Bind("3. 任务列表", "保持搜索历史", true, "再次打开任务列表时是否保留上次搜索内容。");
 			HighlightColor = config.Bind("3. 任务列表", "高亮颜色设置", DefaultHighlightColor, "任务及分类搜索结果共用的匹配文本高亮颜色。");
 
+#if SPT_5_0_IL2CPP
+			BindCharacterSearch(config);
+#endif
 			RemoveLegacyEntries(config);
 		}
 

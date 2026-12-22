@@ -124,10 +124,12 @@
 	<Compile Include="Patch\CategorySearchHistory.cs" />
     <Compile Include="Patch\FleaSearchFix.cs" />
 	<Compile Include="Patch\PinyinSearch.cs" />
+	<Compile Include="Patch\SearchHighlight.cs" />
 	<Compile Include="Patch\StashSearchFix.cs" />
     <Compile Include="Patch\TaskSearchBar.cs" />
     <Compile Include="Patch\TaskSearchFilter.cs" />
 	<Compile Include="Properties\AssemblyInfo.cs" />
+    <Compile Include="Runtime\RuntimeCompat.cs" />
     <Compile Include="Setting.cs" />
     <Compile Include="plugin.cs" />
   </ItemGroup>

@@ -1,6 +1,6 @@
 using System;
 using System.Collections.Generic;
-using System.Reflection;
+using static SearchBarExtended.Patch.SearchHighlight;
 using EFT.UI;
 using EFT.UI.Ragfair;
 using HarmonyLib;
@@ -30,7 +30,7 @@ namespace SearchBarExtended.Patch
 
 	internal static class CategorySearchHighlightManager
 	{
-		private static readonly FieldInfo _nameField = AccessTools.Field(typeof(NodeBaseView), "CategoryElementName");
+		private static readonly GameMember _nameField = GameMember.Find(typeof(NodeBaseView), "CategoryElementName");
 		private static readonly Dictionary<BrowseCategoriesPanel, string> _queries = new Dictionary<BrowseCategoriesPanel, string>();
 		private static readonly Dictionary<TMP_Text, string> _originalTexts = new Dictionary<TMP_Text, string>();
 		private static readonly Dictionary<TMP_Text, bool> _originalRichText = new Dictionary<TMP_Text, bool>();
@@ -80,7 +80,7 @@ namespace SearchBarExtended.Patch
 				_originalTexts[label] = original;
 			}
 
-			string highlighted = QuestSearchFilterManager.MarkMatchPreservingTags(original, query);
+			string highlighted = MarkMatchPreservingTags(original, query);
 			if (!string.Equals(highlighted, original, StringComparison.Ordinal))
 			{
 				label.richText = true;
@@ -160,7 +160,7 @@ namespace SearchBarExtended.Patch
 			string original;
 			if (_originalTexts.TryGetValue(label, out original))
 			{
-				label.text = original;
+				if (ContainsMarkTag(label.text)) label.text = original;
 				_originalTexts.Remove(label);
 			}
 			bool richText;
@@ -169,11 +169,6 @@ namespace SearchBarExtended.Patch
 				label.richText = richText;
 				_originalRichText.Remove(label);
 			}
-		}
-
-		private static bool ContainsMarkTag(string text)
-		{
-			return !string.IsNullOrEmpty(text) && text.IndexOf("<mark=", StringComparison.OrdinalIgnoreCase) >= 0;
 		}
 
 		private static void PruneDestroyedObjects()

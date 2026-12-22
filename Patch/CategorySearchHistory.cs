@@ -2,7 +2,11 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Reflection;
-using System.Threading.Tasks;
+#if SPT_5_0_IL2CPP
+using GameTask = Il2CppSystem.Threading.Tasks.Task;
+#else
+using GameTask = System.Threading.Tasks.Task;
+#endif
 using EFT.HandBook;
 using EFT.UI;
 using HarmonyLib;
@@ -34,7 +38,7 @@ namespace SearchBarExtended.Patch
 			return CategorySearchHistoryManager.FindTaskShow(typeof(RagfairCategoriesPanel));
 		}
 
-		private static void Postfix(RagfairCategoriesPanel __instance, Task __result)
+		private static void Postfix(RagfairCategoriesPanel __instance, GameTask __result)
 		{
 			CategorySearchHistoryManager.RestoreWhenReady(__instance, __result);
 		}
@@ -48,7 +52,7 @@ namespace SearchBarExtended.Patch
 			return CategorySearchHistoryManager.FindTaskShow(typeof(HandbookCategoriesPanel));
 		}
 
-		private static void Postfix(HandbookCategoriesPanel __instance, Task __result)
+		private static void Postfix(HandbookCategoriesPanel __instance, GameTask __result)
 		{
 			CategorySearchHistoryManager.RestoreWhenReady(__instance, __result);
 		}
@@ -62,7 +66,7 @@ namespace SearchBarExtended.Patch
 			return CategorySearchHistoryManager.FindTaskShow(typeof(BuildsCategoriesPanel));
 		}
 
-		private static void Postfix(BuildsCategoriesPanel __instance, Task __result)
+		private static void Postfix(BuildsCategoriesPanel __instance, GameTask __result)
 		{
 			CategorySearchHistoryManager.RestoreWhenReady(__instance, __result);
 		}
@@ -70,7 +74,7 @@ namespace SearchBarExtended.Patch
 
 	internal static class CategorySearchHistoryManager
 	{
-		private static readonly FieldInfo _searchInputField = AccessTools.Field(typeof(BrowseCategoriesPanel), "SearchInputField");
+		private static readonly GameMember _searchInputField = GameMember.Find(typeof(BrowseCategoriesPanel), "SearchInputField");
 		private static readonly HashSet<BrowseCategoriesPanel> _derivedCloseInProgress = new HashSet<BrowseCategoriesPanel>();
 		private static string _fleaHistory = string.Empty;
 		private static string _handbookHistory = string.Empty;
@@ -82,7 +86,7 @@ namespace SearchBarExtended.Patch
 			for (int i = 0; i < methods.Length; i++)
 			{
 				MethodInfo method = methods[i];
-				if (method.Name == "Show" && typeof(Task).IsAssignableFrom(method.ReturnType))
+				if (method.Name == "Show" && typeof(GameTask).IsAssignableFrom(method.ReturnType))
 				{
 					return method;
 				}
@@ -109,11 +113,11 @@ namespace SearchBarExtended.Patch
 			if (panel != null) _derivedCloseInProgress.Remove(panel);
 		}
 
-		internal static void RestoreWhenReady(BrowseCategoriesPanel panel, Task task)
+		internal static void RestoreWhenReady(BrowseCategoriesPanel panel, GameTask task)
 		{
 			SearchBarExtendedPlugin plugin = SearchBarExtendedPlugin.Instance;
 			if (panel == null || plugin == null) return;
-			plugin.StartCoroutine(RestoreAfterShow(panel, task));
+			plugin.RunCoroutine(RestoreAfterShow(panel, task));
 		}
 
 		internal static void OnSettingsChanged()
@@ -121,14 +125,6 @@ namespace SearchBarExtended.Patch
 			if (!Settings.IsKeepFleaSearchHistoryEnabled) _fleaHistory = string.Empty;
 			if (!Settings.IsKeepHandbookSearchHistoryEnabled) _handbookHistory = string.Empty;
 			if (!Settings.IsKeepBuildsSearchHistoryEnabled) _buildsHistory = string.Empty;
-
-			BrowseCategoriesPanel[] panels = Resources.FindObjectsOfTypeAll<BrowseCategoriesPanel>();
-			for (int i = 0; i < panels.Length; i++)
-			{
-				BrowseCategoriesPanel panel = panels[i];
-				if (panel == null || !panel.gameObject.activeInHierarchy || ShouldKeep(panel)) continue;
-				SetInputText(panel, string.Empty);
-			}
 		}
 
 		internal static void Shutdown()
@@ -139,26 +135,29 @@ namespace SearchBarExtended.Patch
 			_derivedCloseInProgress.Clear();
 		}
 
-		private static IEnumerator RestoreAfterShow(BrowseCategoriesPanel panel, Task task)
+		private static IEnumerator RestoreAfterShow(BrowseCategoriesPanel panel, GameTask task)
 		{
 			while (task != null && !task.IsCompleted) yield return null;
 			if (task != null && (task.IsCanceled || task.IsFaulted)) yield break;
-			if (panel == null || !panel.gameObject.activeInHierarchy) yield break;
-			SetInputText(panel, ShouldKeep(panel) ? GetStored(panel) : string.Empty);
+			if (panel == null || !panel.gameObject.activeInHierarchy || !Settings.IsModEnabled) yield break;
+			TMP_InputField input = GetInput(panel);
+			if (input == null || input.isFocused) yield break;
+			if (!ShouldKeep(panel)) SetInputText(panel, string.Empty);
+			else if (string.IsNullOrEmpty(input.text)) SetInputText(panel, GetStored(panel));
 		}
 
 		private static void Store(BrowseCategoriesPanel panel, string value)
 		{
 			value = value ?? string.Empty;
-			if (panel is RagfairCategoriesPanel)
+			if (RuntimeCompat.As<RagfairCategoriesPanel>(panel) != null)
 			{
 				_fleaHistory = Settings.IsKeepFleaSearchHistoryEnabled ? value : string.Empty;
 			}
-			else if (panel is HandbookCategoriesPanel)
+			else if (RuntimeCompat.As<HandbookCategoriesPanel>(panel) != null)
 			{
 				_handbookHistory = Settings.IsKeepHandbookSearchHistoryEnabled ? value : string.Empty;
 			}
-			else if (panel is BuildsCategoriesPanel)
+			else if (RuntimeCompat.As<BuildsCategoriesPanel>(panel) != null)
 			{
 				_buildsHistory = Settings.IsKeepBuildsSearchHistoryEnabled ? value : string.Empty;
 			}
@@ -166,17 +165,17 @@ namespace SearchBarExtended.Patch
 
 		private static bool ShouldKeep(BrowseCategoriesPanel panel)
 		{
-			if (panel is RagfairCategoriesPanel) return Settings.IsKeepFleaSearchHistoryEnabled;
-			if (panel is HandbookCategoriesPanel) return Settings.IsKeepHandbookSearchHistoryEnabled;
-			if (panel is BuildsCategoriesPanel) return Settings.IsKeepBuildsSearchHistoryEnabled;
+			if (RuntimeCompat.As<RagfairCategoriesPanel>(panel) != null) return Settings.IsKeepFleaSearchHistoryEnabled;
+			if (RuntimeCompat.As<HandbookCategoriesPanel>(panel) != null) return Settings.IsKeepHandbookSearchHistoryEnabled;
+			if (RuntimeCompat.As<BuildsCategoriesPanel>(panel) != null) return Settings.IsKeepBuildsSearchHistoryEnabled;
 			return false;
 		}
 
 		private static string GetStored(BrowseCategoriesPanel panel)
 		{
-			if (panel is RagfairCategoriesPanel) return _fleaHistory;
-			if (panel is HandbookCategoriesPanel) return _handbookHistory;
-			if (panel is BuildsCategoriesPanel) return _buildsHistory;
+			if (RuntimeCompat.As<RagfairCategoriesPanel>(panel) != null) return _fleaHistory;
+			if (RuntimeCompat.As<HandbookCategoriesPanel>(panel) != null) return _handbookHistory;
+			if (RuntimeCompat.As<BuildsCategoriesPanel>(panel) != null) return _buildsHistory;
 			return string.Empty;
 		}
 

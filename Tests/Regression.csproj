@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <OutputType>Exe</OutputType>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../Patch/PinyinSearch.cs" />
+    <Compile Include="../Patch/SearchHighlight.cs" />
+    <None Include="../lib/hyjiacan.py4n.dll" Link="hyjiacan.py4n.dll" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

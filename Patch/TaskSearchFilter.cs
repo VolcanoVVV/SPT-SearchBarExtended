@@ -1,7 +1,7 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
-using System.Reflection;
+using static SearchBarExtended.Patch.SearchHighlight;
 using System.Text;
 using EFT;
 using EFT.Quests;
@@ -11,15 +11,24 @@ using TMPro;
 using UnityEngine;
 using UnityEngine.Events;
 using Object = UnityEngine.Object;
-#if SPT_4_1
+#if SPT_5_0_IL2CPP
 using GameQuest = EFT.Quests.Quest;
 using GameConditionCollection = EFT.Quests.ConditionCollection;
+using QuestListItem = EFT.UI.QuestListItemView;
+using TextChangedAction = Il2CppSystem.Action<UnityEngine.Object>;
+using Il2CppInterop.Runtime;
+#elif SPT_4_1
+using GameQuest = EFT.Quests.Quest;
+using GameConditionCollection = EFT.Quests.ConditionCollection;
+using TextChangedAction = System.Action<UnityEngine.Object>;
 #elif SPT_3_11
 using GameQuest = QuestClass;
 using GameConditionCollection = GClass3878;
+using TextChangedAction = System.Action<UnityEngine.Object>;
 #else
 using GameQuest = QuestClass;
 using GameConditionCollection = GClass1631;
+using TextChangedAction = System.Action<UnityEngine.Object>;
 #endif
 
 namespace SearchBarExtended.Patch
@@ -37,6 +46,32 @@ namespace SearchBarExtended.Patch
 		}
 	}
 
+#if SPT_5_0_IL2CPP
+	[HarmonyPatch(typeof(FlatQuestListDisplayView), "UpdateSingleQuestVisibility")]
+	internal static class QuestSearchFilterVisibilityPatch
+	{
+		private static void Postfix(FlatQuestListDisplayView __instance, QuestListItem questView)
+		{
+			QuestsListView view = __instance != null ? __instance.GetComponentInParent<QuestsListView>(true) : null;
+			QuestSearchFilterManager.ApplyFilterToItem(view, questView);
+		}
+	}
+
+	[HarmonyPatch(typeof(TieredQuestListDisplayView), "ApplyFilters")]
+	internal static class TieredQuestSearchFilterPatch
+	{
+		private static void Prefix(TieredQuestListDisplayView __instance)
+		{
+			QuestSearchFilterManager.RestoreTieredVisibility(__instance);
+		}
+
+		private static void Postfix(TieredQuestListDisplayView __instance)
+		{
+			QuestsListView view = __instance != null ? __instance.GetComponentInParent<QuestsListView>(true) : null;
+			QuestSearchFilterManager.ApplyTieredFilter(view, __instance);
+		}
+	}
+#else
 	[HarmonyPatch(typeof(QuestsListView), "UpdateSingleQuestVisibility")]
 	internal static class QuestSearchFilterVisibilityPatch
 	{
@@ -45,6 +80,7 @@ namespace SearchBarExtended.Patch
 			QuestSearchFilterManager.ApplyFilterToItem(__instance, questView);
 		}
 	}
+#endif
 
 	[HarmonyPatch(typeof(QuestListItem), "UpdateView")]
 	internal static class QuestListItemHighlightPatch
@@ -100,24 +136,34 @@ namespace SearchBarExtended.Patch
 		private static readonly Dictionary<QuestView, string> _questViewIds = new Dictionary<QuestView, string>();
 		private static readonly Dictionary<QuestView, EQuestStatus> _questViewStatuses = new Dictionary<QuestView, EQuestStatus>();
 		private static readonly HashSet<TMP_Text> _ignoreTextChanged = new HashSet<TMP_Text>();
-		private static readonly Action<Object> _textChangedHandler = OnTextChanged;
+#if SPT_5_0_IL2CPP
+		private static readonly Dictionary<TieredQuestListDisplayView, List<GameObject>> _hiddenBySearch =
+			new Dictionary<TieredQuestListDisplayView, List<GameObject>>();
+		private static readonly TextChangedAction _textChangedHandler = DelegateSupport.ConvertDelegate<TextChangedAction>(new Action<Object>(OnTextChanged));
+#else
+		private static readonly TextChangedAction _textChangedHandler = OnTextChanged;
+#endif
 
-		private static readonly FieldInfo _titleField = AccessTools.Field(typeof(QuestListItem), "_title");
-		private static readonly FieldInfo _questField = AccessTools.Field(typeof(QuestView), "_quest");
-		private static readonly FieldInfo _questViewField = AccessTools.Field(typeof(QuestsListView), "_questView");
-		private static readonly FieldInfo _questListContainerField = AccessTools.Field(typeof(QuestsListView), "_questListContainer");
-		private static readonly FieldInfo _questViewTitleField = AccessTools.Field(typeof(QuestView), "_title");
-		private static readonly FieldInfo _notesTitleField = AccessTools.Field(typeof(NotesTaskDescription), "_title");
-		private static readonly FieldInfo _notesLocationField = AccessTools.Field(typeof(NotesTaskDescription), "_location");
-		private static readonly FieldInfo _notesDescriptionField = AccessTools.Field(typeof(NotesTaskDescription), "_description");
-		private static readonly FieldInfo _objectiveDescriptionField = AccessTools.Field(typeof(ObjectiveView<QuestObjectiveView>), "_description");
+		private static readonly GameMember _titleField = GameMember.Find(typeof(QuestListItem), "_title");
+		private static readonly GameMember _questField = GameMember.Find(typeof(QuestView), "_quest");
+		private static readonly GameMember _questViewField = GameMember.Find(typeof(QuestsListView), "_questView");
+#if SPT_5_0_IL2CPP
+		private static readonly GameMember _questListContainerField = GameMember.Find(typeof(FlatQuestListDisplayView), "_questListContainer");
+#else
+		private static readonly GameMember _questListContainerField = GameMember.Find(typeof(QuestsListView), "_questListContainer");
+#endif
+		private static readonly GameMember _questViewTitleField = GameMember.Find(typeof(QuestView), "_title");
+		private static readonly GameMember _notesTitleField = GameMember.Find(typeof(NotesTaskDescription), "_title");
+		private static readonly GameMember _notesLocationField = GameMember.Find(typeof(NotesTaskDescription), "_location");
+		private static readonly GameMember _notesDescriptionField = GameMember.Find(typeof(NotesTaskDescription), "_description");
+		private static readonly GameMember _objectiveDescriptionField = GameMember.Find(typeof(ObjectiveView<QuestObjectiveView>), "_description");
 
 		private static bool _textEventHooked;
 		private static int _nextVersion;
 		private static QuestsListView _lastActiveListView;
 		private static string _searchHistory = string.Empty;
 
-		internal static void Attach(QuestsListView view)
+		internal static void Attach(QuestsListView view, bool restoreHistory = true)
 		{
 			if (view == null)
 			{
@@ -139,20 +185,20 @@ namespace SearchBarExtended.Patch
 			{
 				return;
 			}
-			if (Settings.IsKeepTaskSearchHistoryOnFocus)
+			if (restoreHistory && Settings.IsKeepTaskSearchHistoryOnFocus)
 			{
 				if (string.IsNullOrEmpty(input.text) && !string.IsNullOrEmpty(_searchHistory))
 				{
 					input.text = _searchHistory;
 				}
 			}
-			else
+			else if (restoreHistory)
 			{
 				_searchHistory = string.Empty;
 				if (!string.IsNullOrEmpty(input.text)) input.text = string.Empty;
 			}
 
-			UnityAction<string> listener = value => OnSearchChanged(view, value);
+			UnityAction<string> listener = RuntimeCompat.CreateUnityAction<string>(value => OnSearchChanged(view, value));
 			_listeners[view] = new ListenerRegistration(input, listener);
 			input.onValueChanged.AddListener(listener);
 			OnSearchChanged(view, input.text);
@@ -191,15 +237,11 @@ namespace SearchBarExtended.Patch
 			{
 				return;
 			}
-			if (!Settings.IsKeepTaskSearchHistoryOnFocus)
-			{
-				QuestSearchBarBuilder.ClearSearchText(view);
-			}
 
 			QuestSearchBarBuilder.TryAttach(view);
 			if (Settings.IsTaskSearchBarEnabled)
 			{
-				Attach(view);
+				Attach(view, restoreHistory: false);
 			}
 			else
 			{
@@ -227,6 +269,10 @@ namespace SearchBarExtended.Patch
 				_textEventHooked = false;
 			}
 
+#if SPT_5_0_IL2CPP
+			foreach (var display in new List<TieredQuestListDisplayView>(_hiddenBySearch.Keys))
+				RestoreTieredVisibility(display);
+#endif
 			_filters.Clear();
 			_versions.Clear();
 			_listeners.Clear();
@@ -275,6 +321,64 @@ namespace SearchBarExtended.Patch
 				ClearListTitleHighlight(item);
 			}
 		}
+
+#if SPT_5_0_IL2CPP
+		// Undo only our changes before the game reapplies its status and completion filters.
+		internal static void RestoreTieredVisibility(TieredQuestListDisplayView display)
+		{
+			List<GameObject> hidden;
+			if (!_hiddenBySearch.TryGetValue(display, out hidden)) return;
+			_hiddenBySearch.Remove(display);
+			if (display == null) return;
+			foreach (GameObject obj in hidden)
+			{
+				if (obj != null) obj.SetActive(true);
+			}
+		}
+
+		internal static void ApplyTieredFilter(QuestsListView view, TieredQuestListDisplayView display)
+		{
+			if (!Settings.IsTaskSearchBarEnabled || view == null || display == null) return;
+			string filter = GetFilter(view);
+			QuestListItem[] items = display.GetComponentsInChildren<QuestListItem>(true);
+			if (string.IsNullOrEmpty(filter))
+			{
+				if (_titleOriginals.Count > 0)
+					foreach (var item in items) ClearListTitleHighlight(item);
+				return;
+			}
+
+			var hidden = new List<GameObject>();
+			_hiddenBySearch[display] = hidden;
+			foreach (QuestListItem item in items)
+			{
+				if (item == null || !item.gameObject.activeSelf) continue;
+				ApplyFilterToItem(view, item);
+				if (!item.gameObject.activeSelf) hidden.Add(item.gameObject);
+			}
+			foreach (BaseQuestAccessoryGroupView group in display.EnumerateGroups())
+			{
+				if (group == null || !group.gameObject.activeSelf) continue;
+				bool hasVisibleQuest = false;
+				QuestListItem[] groupItems = group.GetComponentsInChildren<QuestListItem>(true);
+				for (int i = 0; i < groupItems.Length; i++)
+				{
+					if (groupItems[i] != null && groupItems[i].gameObject.activeSelf)
+					{
+						hasVisibleQuest = true;
+						break;
+					}
+				}
+				// A collapsed group may not have spawned any rows yet.
+				if (!hasVisibleQuest && groupItems.Length > 0)
+				{
+					hidden.Add(group.gameObject);
+					group.gameObject.SetActive(false);
+				}
+			}
+			display.UpdateCounter();
+		}
+#endif
 
 		internal static void RefreshListItemHighlight(QuestListItem item)
 		{
@@ -342,7 +446,7 @@ namespace SearchBarExtended.Patch
 				return;
 			}
 
-			plugin.StartCoroutine(ApplyFilterDelayed(view, value, version));
+			plugin.RunCoroutine(ApplyFilterDelayed(view, value, version));
 		}
 
 		private static IEnumerator ApplyFilterDelayed(QuestsListView view, string value, int version)
@@ -369,7 +473,7 @@ namespace SearchBarExtended.Patch
 				string normalized = string.IsNullOrEmpty(value) ? string.Empty : value.Trim();
 				_filters[view] = normalized;
 				_lastActiveListView = view;
-				view.UpdateVisibility();
+				RefreshList(view);
 				SortListByMatch(view, normalized);
 				HighlightActiveQuestView(view);
 			}
@@ -419,7 +523,7 @@ namespace SearchBarExtended.Patch
 			_filters[view] = string.Empty;
 			try
 			{
-				view.UpdateVisibility();
+				RefreshList(view);
 			}
 			catch (Exception ex)
 			{
@@ -450,9 +554,34 @@ namespace SearchBarExtended.Patch
 			}
 		}
 
+		private static void RefreshList(QuestsListView view)
+		{
+#if SPT_5_0_IL2CPP
+			BaseQuestListDisplayView display = view != null ? view._activeDisplay : null;
+			FlatQuestListDisplayView flatDisplay = RuntimeCompat.As<FlatQuestListDisplayView>(display);
+			if (flatDisplay != null)
+			{
+				flatDisplay.UpdateVisibility();
+			}
+			else if (display != null)
+			{
+				display.ApplyFilters(view._questListExcludeFilter, view._listShowCompleted);
+			}
+#else
+			view.UpdateVisibility();
+#endif
+		}
+
 		private static void SortListByMatch(QuestsListView view, string filter)
 		{
 			QuestListItem[] items = GetListItems(view);
+#if SPT_5_0_IL2CPP
+			if (view == null || RuntimeCompat.As<FlatQuestListDisplayView>(view._activeDisplay) == null)
+			{
+				RestoreOriginalOrder(items);
+				return;
+			}
+#endif
 			if (string.IsNullOrEmpty(filter))
 			{
 				RestoreOriginalOrder(items);
@@ -486,9 +615,26 @@ namespace SearchBarExtended.Patch
 
 		private static QuestListItem[] GetListItems(QuestsListView view)
 		{
-			RectTransform container = view != null && _questListContainerField != null
-				? _questListContainerField.GetValue(view) as RectTransform
-				: null;
+			RectTransform container = null;
+#if SPT_5_0_IL2CPP
+			BaseQuestListDisplayView active = view != null ? view._activeDisplay : null;
+			if (active == null) return new QuestListItem[0];
+			FlatQuestListDisplayView display = RuntimeCompat.As<FlatQuestListDisplayView>(active);
+			if (display == null) return active.GetComponentsInChildren<QuestListItem>(true);
+			if (_questListContainerField != null)
+			{
+				container = _questListContainerField.GetValue(display) as RectTransform;
+			}
+#else
+			if (view != null && _questListContainerField != null)
+			{
+				container = _questListContainerField.GetValue(view) as RectTransform;
+			}
+#endif
+			if (container == null && view != null)
+			{
+				container = view.GetComponent<RectTransform>();
+			}
 			return container != null ? container.GetComponentsInChildren<QuestListItem>(true) : new QuestListItem[0];
 		}
 
@@ -506,12 +652,15 @@ namespace SearchBarExtended.Patch
 
 		private static void RestoreOriginalOrder(QuestListItem[] items)
 		{
+			if (_listOrderOriginals.Count == 0) return;
 			Array.Sort(items, (left, right) => GetOriginalOrderIndex(left).CompareTo(GetOriginalOrderIndex(right)));
 			for (int i = 0; i < items.Length; i++)
 			{
-				if (items[i] != null)
+				int original;
+				if (items[i] != null && _listOrderOriginals.TryGetValue(items[i], out original))
 				{
-					items[i].transform.SetSiblingIndex(GetOriginalOrderIndex(items[i]));
+					items[i].transform.SetSiblingIndex(original);
+					_listOrderOriginals.Remove(items[i]);
 				}
 			}
 		}
@@ -587,10 +736,10 @@ namespace SearchBarExtended.Patch
 			return data;
 		}
 
-		private static string ExtractObjectivesText(GameQuest quest)
+		internal static string ExtractObjectivesText(GameQuest quest, bool characterPage = false)
 		{
 			if (quest == null || quest.Template == null ||
-				(!Settings.IsSearchUnacceptedObjectivesEnabled && !IsQuestAccepted(quest)))
+				((characterPage || !Settings.IsSearchUnacceptedObjectivesEnabled) && !IsQuestAccepted(quest)))
 			{
 				return string.Empty;
 			}
@@ -605,7 +754,7 @@ namespace SearchBarExtended.Patch
 				GameConditionCollection statusConditions;
 				if (quest.Conditions != null && quest.Conditions.TryGetValue(EQuestStatus.AvailableForFinish, out statusConditions))
 				{
-#if SPT_4_1
+#if SPT_4_1 || SPT_5_0_IL2CPP
 					conditions = statusConditions;
 #else
 					conditions = statusConditions.IEnumerable_0;
@@ -636,8 +785,11 @@ namespace SearchBarExtended.Patch
 			count++;
 			Append(builder, StripTags(condition.FormattedDescription));
 
-			PropertyInfo property = AccessTools.Property(condition.GetType(), "ChildConditions");
-			IEnumerable children = property != null ? property.GetValue(condition, null) as IEnumerable : null;
+#if SPT_5_0_IL2CPP
+			var children = condition.ChildConditions;
+#else
+			IEnumerable children = GameMember.Find(condition.GetType(), "ChildConditions")?.GetValue(condition) as IEnumerable;
+#endif
 			if (children == null)
 			{
 				return;
@@ -710,7 +862,7 @@ namespace SearchBarExtended.Patch
 			TMP_Text title = _titleField != null ? _titleField.GetValue(item) as TMP_Text : null;
 			if (title != null && _titleOriginals.TryGetValue(item, out original))
 			{
-				SetTextSafely(title, original);
+				if (ContainsMarkTag(title.text)) SetTextSafely(title, original);
 				_titleOriginals.Remove(item);
 			}
 		}
@@ -733,6 +885,11 @@ namespace SearchBarExtended.Patch
 					_textOriginals[text] = original;
 					_richTextOriginals[text] = text.richText;
 				}
+				else if (!ContainsMarkTag(text.text))
+				{
+					original = text.text;
+					_textOriginals[text] = original;
+				}
 				if (IsHighlightEnabled(kind) && Contains(StripTags(original), query))
 				{
 					text.richText = true;
@@ -749,7 +906,7 @@ namespace SearchBarExtended.Patch
 		{
 			if (text == null) return QuestTextKind.None;
 			QuestView questView = text.GetComponentInParent<QuestView>(true);
-			if (questView != null && _questViewTitleField != null && ReferenceEquals(_questViewTitleField.GetValue(questView), text))
+			if (questView != null && _questViewTitleField != null && RuntimeCompat.SameObject(_questViewTitleField.GetValue(questView), text))
 			{
 				return QuestTextKind.Title;
 			}
@@ -757,13 +914,13 @@ namespace SearchBarExtended.Patch
 			NotesTaskDescription notes = text.GetComponentInParent<NotesTaskDescription>(true);
 			if (notes != null)
 			{
-				if (_notesTitleField != null && ReferenceEquals(_notesTitleField.GetValue(notes), text)) return QuestTextKind.Title;
-				if (_notesLocationField != null && ReferenceEquals(_notesLocationField.GetValue(notes), text)) return QuestTextKind.Location;
-				if (_notesDescriptionField != null && ReferenceEquals(_notesDescriptionField.GetValue(notes), text)) return QuestTextKind.Description;
+				if (_notesTitleField != null && RuntimeCompat.SameObject(_notesTitleField.GetValue(notes), text)) return QuestTextKind.Title;
+				if (_notesLocationField != null && RuntimeCompat.SameObject(_notesLocationField.GetValue(notes), text)) return QuestTextKind.Location;
+				if (_notesDescriptionField != null && RuntimeCompat.SameObject(_notesDescriptionField.GetValue(notes), text)) return QuestTextKind.Description;
 			}
 
 			QuestObjectiveView objective = text.GetComponentInParent<QuestObjectiveView>(true);
-			if (objective != null && _objectiveDescriptionField != null && ReferenceEquals(_objectiveDescriptionField.GetValue(objective), text))
+			if (objective != null && _objectiveDescriptionField != null && RuntimeCompat.SameObject(_objectiveDescriptionField.GetValue(objective), text))
 			{
 				return QuestTextKind.Objective;
 			}
@@ -798,7 +955,7 @@ namespace SearchBarExtended.Patch
 			string original;
 			if (_textOriginals.TryGetValue(text, out original))
 			{
-				SetTextSafely(text, original);
+				if (ContainsMarkTag(text.text)) SetTextSafely(text, original);
 				_textOriginals.Remove(text);
 			}
 			bool richText;
@@ -818,7 +975,8 @@ namespace SearchBarExtended.Patch
 
 		private static void OnTextChanged(Object changedObject)
 		{
-			TMP_Text text = changedObject as TMP_Text;
+			if (_lastActiveListView == null || string.IsNullOrEmpty(GetFilter(_lastActiveListView))) return;
+			TMP_Text text = RuntimeCompat.As<TMP_Text>(changedObject);
 			if (text == null || _ignoreTextChanged.Contains(text)) return;
 			QuestTextKind kind = GetTextKind(text);
 			if (kind == QuestTextKind.None) return;
@@ -904,6 +1062,9 @@ namespace SearchBarExtended.Patch
 
 		private static void PruneDestroyedViewCaches()
 		{
+#if SPT_5_0_IL2CPP
+			RemoveDestroyedKeys(_hiddenBySearch);
+#endif
 			RemoveDestroyedKeys(_filters);
 			RemoveDestroyedKeys(_versions);
 			RemoveDestroyedKeys(_listeners);
@@ -926,148 +1087,6 @@ namespace SearchBarExtended.Patch
 			}
 			if (destroyed == null) return;
 			for (int i = 0; i < destroyed.Count; i++) dictionary.Remove(destroyed[i]);
-		}
-
-		internal static string MarkMatchPreservingTags(string text, string query)
-		{
-			if (string.IsNullOrEmpty(text) || string.IsNullOrEmpty(query)) return text;
-			string plainText = StripTags(text);
-			if (plainText.IndexOf(query, StringComparison.OrdinalIgnoreCase) < 0 &&
-				Settings.IsPinyinResultHighlightEnabled)
-			{
-				int sourceStart;
-				int sourceLength;
-				if (PinyinSearch.TryGetPinyinMatchRange(plainText, query, out sourceStart, out sourceLength))
-				{
-					return MarkRangePreservingTags(text, sourceStart, sourceLength);
-				}
-			}
-
-			StringBuilder result = new StringBuilder(text.Length + 32);
-			int cursor = 0;
-			while (cursor < text.Length)
-			{
-				int tagStart = text.IndexOf('<', cursor);
-				if (tagStart < 0)
-				{
-					AppendMarkedPlainText(result, text, cursor, text.Length - cursor, query);
-					break;
-				}
-				AppendMarkedPlainText(result, text, cursor, tagStart - cursor, query);
-				int tagEnd = text.IndexOf('>', tagStart + 1);
-				if (tagEnd < 0)
-				{
-					AppendMarkedPlainText(result, text, tagStart, text.Length - tagStart, query);
-					break;
-				}
-				result.Append(text, tagStart, tagEnd - tagStart + 1);
-				cursor = tagEnd + 1;
-			}
-			return result.ToString();
-		}
-
-		private static string MarkRangePreservingTags(string text, int sourceStart, int sourceLength)
-		{
-			if (string.IsNullOrEmpty(text) || sourceStart < 0 || sourceLength <= 0)
-			{
-				return text;
-			}
-
-			int sourceEnd = sourceStart + sourceLength;
-			int visibleIndex = 0;
-			bool markOpen = false;
-			StringBuilder result = new StringBuilder(text.Length + 48);
-			for (int i = 0; i < text.Length; i++)
-			{
-				if (text[i] == '<')
-				{
-					if (markOpen)
-					{
-						result.Append("</mark>");
-						markOpen = false;
-					}
-					int tagEnd = text.IndexOf('>', i + 1);
-					if (tagEnd < 0)
-					{
-						result.Append(text, i, text.Length - i);
-						break;
-					}
-					result.Append(text, i, tagEnd - i + 1);
-					i = tagEnd;
-					continue;
-				}
-
-				bool shouldMark = visibleIndex >= sourceStart && visibleIndex < sourceEnd;
-				if (shouldMark && !markOpen)
-				{
-					result.Append(GetMarkTag());
-					markOpen = true;
-				}
-				else if (!shouldMark && markOpen)
-				{
-					result.Append("</mark>");
-					markOpen = false;
-				}
-
-				result.Append(text[i]);
-				visibleIndex++;
-				if (visibleIndex >= sourceEnd && markOpen)
-				{
-					result.Append("</mark>");
-					markOpen = false;
-				}
-			}
-			if (markOpen)
-			{
-				result.Append("</mark>");
-			}
-			return result.ToString();
-		}
-
-		private static void AppendMarkedPlainText(StringBuilder result, string text, int start, int length, string query)
-		{
-			int end = start + length;
-			int cursor = start;
-			while (cursor < end)
-			{
-				int match = text.IndexOf(query, cursor, end - cursor, StringComparison.OrdinalIgnoreCase);
-				if (match < 0)
-				{
-					result.Append(text, cursor, end - cursor);
-					break;
-				}
-				result.Append(text, cursor, match - cursor);
-				result.Append(GetMarkTag());
-				result.Append(text, match, query.Length);
-				result.Append("</mark>");
-				cursor = match + query.Length;
-			}
-		}
-
-		private static string GetMarkTag()
-		{
-			Color32 color = Settings.HighlightColorValue;
-			return string.Format("<mark=#{0:X2}{1:X2}{2:X2}{3:X2}>", color.r, color.g, color.b, color.a);
-		}
-
-		private static bool ContainsMarkTag(string text)
-		{
-			return !string.IsNullOrEmpty(text) && text.IndexOf("<mark=", StringComparison.OrdinalIgnoreCase) >= 0;
-		}
-
-		private static string StripTags(string text)
-		{
-			if (string.IsNullOrEmpty(text)) return string.Empty;
-			StringBuilder result = new StringBuilder(text.Length);
-			bool inTag = false;
-			for (int i = 0; i < text.Length; i++)
-			{
-				char c = text[i];
-				if (c == '<') { inTag = true; continue; }
-				if (c == '>' && inTag) { inTag = false; continue; }
-				if (!inTag) result.Append(c);
-			}
-			return result.ToString();
 		}
 
 		private static TMP_InputField FindSearchInput(Transform root)

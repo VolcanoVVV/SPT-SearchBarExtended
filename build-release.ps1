@@ -4,14 +4,16 @@ param()
 $ErrorActionPreference = 'Stop'
 $projectRoot = [System.IO.Path]::GetFullPath($PSScriptRoot)
 $solutionPath = Join-Path $projectRoot 'SearchBarExtended.sln'
+$il2cppProjectPath = Join-Path $projectRoot 'IL2CPP\SearchBarExtended.IL2CPP.csproj'
 $artifactsRoot = [System.IO.Path]::GetFullPath((Join-Path $projectRoot 'artifacts'))
-$stagingRoot = Join-Path $artifactsRoot 'staging'
+$pluginVersion = '1.7.0'
+$stagingRoot = Join-Path $artifactsRoot "staging\$pluginVersion"
 $releaseRoot = Join-Path $artifactsRoot 'release'
-$pluginVersion = '1.5.0'
 $matrix = @(
-	@{ GameVersion = '3.11'; Configuration = '3.11-Release' },
-	@{ GameVersion = '4.0'; Configuration = '4.0-Release' },
-	@{ GameVersion = '4.1'; Configuration = '4.1-Release' }
+	@{ GameVersion = '3.11'; Configuration = '3.11-Release'; Project = $solutionPath; BuildRoot = 'bin\3.11\Release\SearchBarExtended' },
+	@{ GameVersion = '4.0'; Configuration = '4.0-Release'; Project = $solutionPath; BuildRoot = 'bin\4.0\Release\SearchBarExtended' },
+	@{ GameVersion = '4.1'; Configuration = '4.1-Release'; Project = $solutionPath; BuildRoot = 'bin\4.1\Release\SearchBarExtended' },
+	@{ GameVersion = '5.0-IL2CPP'; Configuration = 'Release'; Project = $il2cppProjectPath; BuildRoot = 'bin\5.0-IL2CPP\Release\SearchBarExtended' }
 )
 
 function Assert-ArtifactsChild([string]$path) {
@@ -25,12 +27,12 @@ function Assert-ArtifactsChild([string]$path) {
 New-Item -ItemType Directory -Force -Path $stagingRoot, $releaseRoot | Out-Null
 
 foreach ($target in $matrix) {
-	& dotnet build $solutionPath -c $target.Configuration -p:DeployToGame=false
+	& dotnet build $target.Project -c $target.Configuration -p:DeployToGame=false
 	if ($LASTEXITCODE -ne 0) {
-		throw "Build failed for $($target.Configuration)."
+		throw "Build failed for SPT $($target.GameVersion)."
 	}
 
-	$buildRoot = Join-Path $projectRoot "bin\$($target.GameVersion)\Release\SearchBarExtended"
+	$buildRoot = Join-Path $projectRoot $target.BuildRoot
 	$pluginDll = Join-Path $buildRoot 'SearchBarExtended.dll'
 	$pinyinDll = Join-Path $buildRoot 'hyjiacan.py4n.dll'
 	if (-not (Test-Path -LiteralPath $pluginDll) -or -not (Test-Path -LiteralPath $pinyinDll)) {

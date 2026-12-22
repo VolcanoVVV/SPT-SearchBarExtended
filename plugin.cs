@@ -1,17 +1,21 @@
 using System;
+using System.Collections;
 using BepInEx;
 using BepInEx.Configuration;
 using HarmonyLib;
 using SearchBarExtended.Patch;
+#if SPT_5_0_IL2CPP
+using BaseUnityPlugin = BepInEx.Unity.IL2CPP.BasePlugin;
+#endif
 
 namespace SearchBarExtended
 {
 	[BepInPlugin(PluginGuid, PluginName, PluginVersion)]
-	public sealed class SearchBarExtendedPlugin : BaseUnityPlugin
+	public sealed partial class SearchBarExtendedPlugin : BaseUnityPlugin
 	{
 		internal const string PluginGuid = "com.Volcano.searchbarextended";
-		internal const string PluginName = "Volcano-SearchBarExtended 火山家的搜索栏修复&拓展";
-		internal const string PluginVersion = "1.5.0";
+		internal const string PluginName = "火山家的搜索栏修复&拓展";
+		internal const string PluginVersion = "1.7.0";
 
 		internal static SearchBarExtendedPlugin Instance { get; private set; }
 
@@ -27,7 +31,14 @@ namespace SearchBarExtended
 			Instance?.Logger.LogError(message);
 		}
 
+#if !SPT_5_0_IL2CPP
 		private void Awake()
+		{
+			Initialize();
+		}
+#endif
+
+		private void Initialize()
 		{
 			Instance = this;
 			try
@@ -61,12 +72,21 @@ namespace SearchBarExtended
 			}
 		}
 
+		internal void RunCoroutine(IEnumerator routine)
+		{
+#if SPT_5_0_IL2CPP
+			StartIl2CppCoroutine(routine);
+#else
+			StartCoroutine(routine);
+#endif
+		}
+
 		private void ApplyPatchesIndividually()
 		{
 			Type[] patchTypes =
 			{
 				typeof(CategoryNodeHighlightPatch),
-				 typeof(CategorySearchHighlightClosePatch),
+				typeof(CategorySearchHighlightClosePatch),
 				typeof(RagfairCategorySearchHistoryClosePatch),
 				typeof(RagfairCategorySearchHistoryShowPatch),
 				typeof(HandbookCategorySearchHistoryShowPatch),
@@ -82,6 +102,18 @@ namespace SearchBarExtended
 				typeof(QuestsListViewShowPatch),
 				typeof(QuestSearchFilterClosePatch),
 				typeof(QuestSearchFilterVisibilityPatch),
+#if SPT_5_0_IL2CPP
+				typeof(TieredQuestSearchFilterPatch),
+				typeof(CharacterTaskTitlePatch),
+				typeof(CharacterTaskDescriptionPatch),
+				typeof(CharacterTaskTraderPatch),
+				typeof(CharacterTaskLocationPatch),
+				typeof(CharacterTaskTargetsPatch),
+				typeof(CharacterTaskItemsPatch),
+				typeof(AchievementShowPatch),
+				typeof(AchievementListPatch),
+				typeof(AchievementClosePatch),
+#endif
 				typeof(QuestListItemHighlightPatch),
 				typeof(QuestViewHighlightPatch),
 				typeof(NotesTaskDescriptionHighlightPatch),
@@ -93,7 +125,12 @@ namespace SearchBarExtended
 				Type patchType = patchTypes[i];
 				try
 				{
-					_harmony.CreateClassProcessor(patchType).Patch();
+					var methods = _harmony.CreateClassProcessor(patchType).Patch();
+					if (methods == null || methods.Count == 0)
+					{
+						Logger.LogWarning("Skipped patch: " + patchType.Name);
+						continue;
+					}
 					Logger.LogInfo("Applied patch: " + patchType.Name);
 				}
 				catch (Exception ex)
@@ -108,8 +145,16 @@ namespace SearchBarExtended
 			try
 			{
 				PinyinSearch.ClearCache();
+#if SPT_5_0_IL2CPP
+				var setting = args.ChangedSetting;
+				bool shared = setting == Settings.ModEnabled || setting == Settings.EnablePinyinSearch ||
+					setting == Settings.EnablePinyinInitialSearch || setting == Settings.PinyinSearchMinimumLength;
+				if (shared || setting.Definition.Section == Settings.AchievementsSection)
+					AchievementSearch.OnSettingsChanged();
+				if (shared || setting.Definition.Section == Settings.CharacterTasksSection)
+					CharacterTaskSearch.Refresh();
+#endif
 #if !SPT_3_11
-				StashSearchWindowSearchPatch.ClearCache();
 				StashSearchWindowSearchPatch.OnSettingsChanged();
 #endif
 				CategorySearchHistoryManager.OnSettingsChanged();
@@ -122,11 +167,21 @@ namespace SearchBarExtended
 			}
 		}
 
+#if !SPT_5_0_IL2CPP
 		private void OnDestroy()
+		{
+			Shutdown();
+		}
+#endif
+
+		private void Shutdown()
 		{
 			try
 			{
 				Config.SettingChanged -= OnSettingChanged;
+#if SPT_5_0_IL2CPP
+				AchievementSearch.Shutdown();
+#endif
 				QuestSearchFilterManager.Shutdown();
 				QuestSearchBarBuilder.Shutdown();
 				PinyinSearch.Shutdown();
@@ -136,6 +191,9 @@ namespace SearchBarExtended
 				CategorySearchHistoryManager.Shutdown();
 				CategorySearchHighlightManager.Shutdown();
 				_harmony?.UnpatchSelf();
+#if SPT_5_0_IL2CPP
+				ShutdownIl2Cpp();
+#endif
 			}
 			catch (Exception ex)
 			{

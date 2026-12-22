@@ -2,20 +2,26 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Reflection;
-using System.Threading.Tasks;
 using EFT;
 using EFT.HandBook;
 using EFT.UI;
 using HarmonyLib;
-#if SPT_3_11
+#if SPT_5_0_IL2CPP
+using CategoryNode = EFT.HandBook.HandbookNode;
+using CategoryNodes = EFT.HandBook.HandbookNodes;
+using GameTask = Il2CppSystem.Threading.Tasks.Task;
+#elif SPT_3_11
 using CategoryNode = EntityNodeClass;
 using CategoryNodes = GClass3865;
+using GameTask = System.Threading.Tasks.Task;
 #elif SPT_4_1
 using CategoryNode = EFT.HandBook.HandbookNode;
 using CategoryNodes = EFT.HandBook.HandbookNodes;
+using GameTask = System.Threading.Tasks.Task;
 #else
 using CategoryNode = EntityNodeClass;
 using CategoryNodes = GClass1625;
+using GameTask = System.Threading.Tasks.Task;
 #endif
 
 namespace SearchBarExtended.Patch
@@ -30,7 +36,7 @@ namespace SearchBarExtended.Patch
 			{
 				return;
 			}
-			SearchBarExtendedPlugin.Instance.StartCoroutine(WarmIndex(nodes));
+			SearchBarExtendedPlugin.Instance.RunCoroutine(WarmIndex(nodes));
 		}
 
 		private static IEnumerator WarmIndex(CategoryNodes nodes)
@@ -93,19 +99,19 @@ namespace SearchBarExtended.Patch
 			}
 		}
 
-		private static void Postfix(BrowseCategoriesPanel __instance, Task __result, bool __state)
+		private static void Postfix(BrowseCategoriesPanel __instance, GameTask __result, bool __state)
 		{
 			if (__state)
 			{
 				CategorySearchScope.Clear();
 				if (__result != null && SearchBarExtendedPlugin.Instance != null)
 				{
-					SearchBarExtendedPlugin.Instance.StartCoroutine(RefreshHighlightAfterFilter(__instance, __result));
+					SearchBarExtendedPlugin.Instance.RunCoroutine(RefreshHighlightAfterFilter(__instance, __result));
 				}
 			}
 		}
 
-		private static IEnumerator RefreshHighlightAfterFilter(BrowseCategoriesPanel panel, Task task)
+		private static IEnumerator RefreshHighlightAfterFilter(BrowseCategoriesPanel panel, GameTask task)
 		{
 			while (!task.IsCompleted) yield return null;
 			if (!task.IsCanceled && !task.IsFaulted)
@@ -125,6 +131,58 @@ namespace SearchBarExtended.Patch
 	[HarmonyPatch]
 	internal static class BrowseCategoriesPanelSearchPredicatePatch
 	{
+#if SPT_5_0_IL2CPP
+		private static readonly Type _predicateType = FindPredicateType();
+		private static readonly GameMember _panelMember = GameMember.Find(_predicateType, "__4__this");
+		private static readonly GameMember _queryMember = GameMember.Find(_predicateType, "query");
+
+		private static bool Prepare()
+		{
+			bool available = _predicateType != null && _panelMember != null && _queryMember != null && TargetMethod() != null;
+			if (!available)
+			{
+				SearchBarExtendedPlugin.LogError("The category-search predicate could not be resolved; category pinyin matching will be disabled.");
+			}
+			return available;
+		}
+
+		private static MethodBase TargetMethod()
+		{
+			return _predicateType != null ? AccessTools.Method(_predicateType, "_Filter_b__1", new[] { typeof(CategoryNode) }) : null;
+		}
+
+		private static void Postfix(object __instance, CategoryNode x, ref bool __result)
+		{
+			// Keep native SearchQuery token matches and only supplement missed names.
+			if (__result || x == null || __instance == null) return;
+			SearchQuery searchQuery = _queryMember.GetValue(__instance) as SearchQuery;
+			string query = searchQuery?._text?.Trim();
+			if (string.IsNullOrEmpty(query) || query[0] == '#' ||
+				(query.Length >= 3 && !Settings.IsPinyinSearchEnabled)) return;
+
+			BrowseCategoriesPanel panel = _panelMember.GetValue(__instance) as BrowseCategoriesPanel;
+			if (panel == null || !CategorySearchScope.IsEnabled(panel) ||
+				query.Length < CategorySearchScope.GetMinimumLength(panel, query) || !panel.Allowed(x)) return;
+			string name = x.Data?.Name;
+			if (name != null) __result = PinyinSearch.Matches(name.Localized(null), query);
+		}
+
+		private static Type FindPredicateType()
+		{
+			Type[] nestedTypes = typeof(BrowseCategoriesPanel).GetNestedTypes(BindingFlags.Public | BindingFlags.NonPublic);
+			for (int i = 0; i < nestedTypes.Length; i++)
+			{
+				Type nested = nestedTypes[i];
+				if (GameMember.Find(nested, "__4__this") != null &&
+					GameMember.Find(nested, "query") != null &&
+					AccessTools.Method(nested, "_Filter_b__1", new[] { typeof(CategoryNode) }) != null)
+				{
+					return nested;
+				}
+			}
+			return null;
+		}
+#else
 		private static readonly Type _predicateType = FindPredicateType();
 		private static readonly FieldInfo _panelField = FindField(_predicateType, typeof(BrowseCategoriesPanel), "browseCategoriesPanel_0");
 		private static readonly FieldInfo _valueField = FindField(_predicateType, typeof(string), "value");
@@ -183,7 +241,7 @@ namespace SearchBarExtended.Patch
 		private static FieldInfo FindField(Type type, Type fieldType, string preferredName)
 		{
 			if (type == null) return null;
-			FieldInfo preferred = AccessTools.Field(type, preferredName);
+			FieldInfo preferred = type.GetField(preferredName, BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
 			if (preferred != null && fieldType.IsAssignableFrom(preferred.FieldType)) return preferred;
 			FieldInfo[] fields = type.GetFields(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
 			for (int i = 0; i < fields.Length; i++)
@@ -192,6 +250,7 @@ namespace SearchBarExtended.Patch
 			}
 			return null;
 		}
+#endif
 	}
 
 	/// <summary>
@@ -239,24 +298,24 @@ namespace SearchBarExtended.Patch
 
 		internal static bool IsEnabled(BrowseCategoriesPanel panel)
 		{
-			if (panel is RagfairCategoriesPanel)
+			if (RuntimeCompat.As<RagfairCategoriesPanel>(panel) != null)
 			{
 				return Settings.IsFleaSearchFixEnabled;
 			}
-			return (panel is HandbookCategoriesPanel || panel is BuildsCategoriesPanel) &&
+			return (RuntimeCompat.As<HandbookCategoriesPanel>(panel) != null || RuntimeCompat.As<BuildsCategoriesPanel>(panel) != null) &&
 				Settings.IsHandbookSearchFixEnabled;
 		}
 
 		internal static int GetMinimumLength(BrowseCategoriesPanel panel, string query)
 		{
-			return panel is RagfairCategoriesPanel
+			return RuntimeCompat.As<RagfairCategoriesPanel>(panel) != null
 				? Settings.GetFleaSearchMinLength(query)
 				: Settings.GetHandbookSearchMinLength(query);
 		}
 
 		internal static float GetDebounceSeconds(BrowseCategoriesPanel panel)
 		{
-			return panel is RagfairCategoriesPanel
+			return RuntimeCompat.As<RagfairCategoriesPanel>(panel) != null
 				? Settings.FleaSearchDebounceSecondsValue
 				: Settings.HandbookSearchDebounceSecondsValue;
 		}

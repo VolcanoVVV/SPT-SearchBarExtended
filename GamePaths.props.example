@@ -5,5 +5,6 @@
     <GamePath311>D:\SPT\3.11</GamePath311>
     <GamePath40>D:\SPT\4.0</GamePath40>
     <GamePath41>D:\SPT\4.1</GamePath41>
+    <GamePath50>D:\SPT\5.0-IL2CPP</GamePath50>
   </PropertyGroup>
 </Project>
