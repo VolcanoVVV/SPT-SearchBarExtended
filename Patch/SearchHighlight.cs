@@ -13,8 +13,8 @@ namespace SearchBarExtended.Patch
 			int start = plain.IndexOf(query, StringComparison.OrdinalIgnoreCase);
 			int length = query.Length;
 			bool literal = start >= 0;
-			if (!literal && (!Settings.IsPinyinResultHighlightEnabled ||
-				!PinyinSearch.TryGetPinyinMatchRange(plain, query, out start, out length))) return text;
+			if (!literal && (!PinyinSearch.HighlightEnabled ||
+				!PinyinSearch.TryGetExtendedRange(plain, query, out start, out length))) return text;
 
 			Color32 color = Settings.HighlightColorValue;
 			string mark = string.Format("<mark=#{0:X2}{1:X2}{2:X2}{3:X2}>", color.r, color.g, color.b, color.a);

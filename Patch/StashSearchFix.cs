@@ -213,6 +213,9 @@ namespace SearchBarExtended.Patch
 			{
 				TemplateSearchEntry entry = _entries[i];
 				if (entry.IdText == query ||
+#if SPT_5_0_IL2CPP
+					EnglishNames.Matches(entry.IdText + " Name", query) ||
+#endif
 					PinyinSearch.Matches(entry.Name, query) ||
 					PinyinSearch.Matches(entry.ShortName, query))
 				{

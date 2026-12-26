@@ -89,6 +89,69 @@ Check(PinyinSearch.Matches("旅行家", "旅行") && !PinyinSearch.Matches("旅�
 Check(!PinyinSearch.Matches("螺栓", "luoshuan"), "pinyin off");
 Check(PinyinSearch.Matches("Test", "TEST"), "literal still works");
 PinyinSearch.Shutdown();
+
+void Find(SearchRules rules, string text, string query, string expected)
+{
+	LanguageSearch.Configure(rules);
+	Check(PinyinSearch.Matches(text, query), text + " / " + query);
+	Check(PinyinSearch.TryGetExtendedRange(text, query, out int start, out int length) &&
+		text.Substring(start, length) == expected, "source range " + query);
+}
+Settings.IsPinyinResultHighlightEnabled = true;
+Find(SearchRules.Separators, "Rifle AK-74M", "ak 74m", "AK-74M");
+Check(MarkMatchPreservingTags("AK-<b>74</b>M", "ak74") == mark + "AK-</mark><b>" + mark + "74</mark></b>M", "separators across tags");
+Check(!PinyinSearch.Matches("no match", "---"), "empty folded query");
+Check(!PinyinSearch.Matches("AK-74", "ак74"), "no mixed-script substitution");
+Find(SearchRules.Yo, "Зелёный", "зелены", "Зелёны");
+Find(SearchRules.Yo | SearchRules.Transliteration, "Ключ от ёлки", "yolki", "ёлки");
+Find(SearchRules.Transliteration, "Тайник Болты", "bolty", "Болты");
+Find(SearchRules.Transliteration, "Площадь", "shch", "щ");
+const SearchRules jp = SearchRules.Kana | SearchRules.Romaji | SearchRules.Readings;
+Find(jp, "工具 ボルト", "ぼると", "ボルト");
+Find(jp, "工具 ﾎﾞﾙﾄ", "ぼると", "ﾎﾞﾙﾄ");
+Find(jp, "部品 ボルト", "ﾎﾞﾙﾄ", "ボルト");
+Find(jp, "プラスドライバー", "doraibaa", "ドライバー");
+Find(jp, "ボルト", "boruto", "ボルト");
+Find(jp, "リュック", "ryukku", "リュック");
+Find(jp, "電子部品", "でんし", "電子");
+Find(jp, "圧力計", "atsuryokukei", "圧力計");
+Find(jp, "白熱電球", "denkyuu", "電球");
+Find(jp, "プラスドライバー", "doraiba-", "ドライバー");
+Find(jp, "電子部品", "densi", "電子");
+Find(jp, "税関", "zeikan", "税関");
+Find(jp, "ＡＫ７４", "ak74", "ＡＫ７４");
+Check(!PinyinSearch.Matches("電子部品", "dianzi"), "no Mandarin readings for Japanese");
+LanguageSearch.Configure(SearchRules.Kana);
+Check(!PinyinSearch.Matches("電子部品", "den shi") && !PinyinSearch.Matches("ボルト", "boruto"), "romaji off");
+const SearchRules kr = SearchRules.Initials | SearchRules.Jamo | SearchRules.Spaces;
+Find(kr, "부품 볼트", "ㅂㅌ", "볼트");
+Find(kr, "세관", "ᄉᄀ", "세관");
+Find(kr, "볼트", "ㅂㅗㄹㅌㅡ", "볼트");
+Find(kr, "드라이버", "드ㄹ", "드라");
+Find(kr, "응급 처치 키트", "응급처치", "응급 처치");
+Find(kr, "탄약", "탄", "탄");
+LanguageSearch.Configure(SearchRules.Jamo);
+Check(!PinyinSearch.Matches("볼트", "ㅂㅌ"), "initials off");
+LanguageSearch.Configure(SearchRules.None);
+Check(!PinyinSearch.Matches("AK-74", "ak74"), "language cache cleared");
+Check(LanguageSearch.IsEastAsian('ㅂ') && LanguageSearch.IsEastAsian('ボ') &&
+	LanguageSearch.IsEastAsian('ﾎ') && !LanguageSearch.IsEastAsian('ю'), "minimum length classification");
+foreach (var (input, code, hint) in new[] {
+	("zh-CN", "ch", "搜索任务"), ("ja_JP", "jp", "タスクを検索"), ("ko", "kr", "임무 검색"),
+	("ru-RU", "ru", "Поиск заданий"), ("en", "en", "Search quests"), ("unknown", "en", "Search quests") })
+{
+	LanguageText.Select(input);
+	Check(LanguageText.Code == code && LanguageText.Get("搜索任务") == hint, "locale " + input);
+	Check(LanguageText.Count(17).Contains("17"), "count " + input);
+}
+
+LanguageText.Select("en");
+Check(!LanguageText.AllowsStatus(true, "locked") && LanguageText.AllowsStatus(false, "Locked"), "locked vs unlocked");
+Check(LanguageText.AllowsStatus(true, "earned") && !LanguageText.AllowsStatus(false, "earned"), "earned status");
+LanguageText.Select("kr");
+Check(!LanguageText.AllowsStatus(false, "달성") && LanguageText.AllowsStatus(true, "달성"), "Korean status");
+LanguageText.Select("ch");
+Check(!LanguageText.AllowsStatus(false, "已完成") && LanguageText.AllowsStatus(true, "已完成"), "Chinese status");
 // With an IL2CPP build supplied, check the overload selected by the compiler.
 if (args.Length == 1)
 {

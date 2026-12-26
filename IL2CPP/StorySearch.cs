@@ -74,7 +74,7 @@ namespace SearchBarExtended.Patch
 				// The chapter panel starts two units below the 50-unit tab strip.
 				// Parenting here also hides the input when switching to side or daily tasks.
 				_input = CharacterSearchBox.Create("StorySearchBar", tab.GetComponent<RectTransform>(),
-					tab._chapterDescriptionView._nameField, "搜索剧情", Clear, out _count, Move);
+					tab._chapterDescriptionView._nameField, LanguageText.Get("搜索剧情"), Clear, out _count, Move);
 				var rect = _input.GetComponent<RectTransform>();
 				_input.GetComponent<LayoutElement>().ignoreLayout = true;
 				rect.anchorMin = new Vector2(0.58f, 1f);
@@ -198,7 +198,7 @@ namespace SearchBarExtended.Patch
 
 		private static void UpdateCounter()
 		{
-			if (_count != null) _count.text = Hits.Count == 0 ? "0 项" : (_index + 1) + "/" + Hits.Count;
+			if (_count != null) _count.text = Hits.Count == 0 ? LanguageText.Count(0) : (_index + 1) + "/" + Hits.Count;
 		}
 
 		private static IEnumerator Display(int revision, Hit? hit)
@@ -286,6 +286,8 @@ namespace SearchBarExtended.Patch
 
 		internal static void OnSettingsChanged(bool highlightOnly)
 		{
+			if (_input != null && RuntimeCompat.As<TMP_Text>(_input.placeholder) is TMP_Text hint)
+				hint.text = LanguageText.Get("搜索剧情");
 			if (!Settings.ShowStoryBar)
 			{
 				Release();

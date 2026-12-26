@@ -112,7 +112,7 @@ namespace SearchBarExtended.Patch
 			_panel = group.transform.parent.GetComponent<LayoutElement>();
 			_originalHeight = _panel.preferredHeight;
 			_input = CharacterSearchBox.Create("AchievementSearchBar", group.GetComponent<RectTransform>(),
-				screen._currentProgressValueText, "搜索成就", Clear, out _count);
+				screen._currentProgressValueText, LanguageText.Get("搜索成就"), Clear, out _count);
 			var layout = _input.GetComponent<LayoutElement>();
 			layout.layoutPriority = 2;
 			layout.minHeight = layout.preferredHeight = 30f;
@@ -179,7 +179,7 @@ namespace SearchBarExtended.Patch
 					if (entry == null || !Matches(entry.Achievement)) remove.Add(i);
 				}
 				for (int i = remove.Count - 1; i >= 0; i--) rows.RemoveAt(remove[i]);
-				_count.text = rows.Count + " 项";
+				_count.text = LanguageText.Count(rows.Count);
 			}
 			catch (Exception ex) { Report(ex); }
 		}
@@ -259,7 +259,7 @@ namespace SearchBarExtended.Patch
 		}
 
 		private static string StatusText(Achievement achievement) =>
-			achievement.IsComplete ? "已达成 已完成" : "尚未达成 未完成";
+			LanguageText.Get(achievement.IsComplete ? "已达成 已完成" : "尚未达成 未完成");
 
 		private static bool MatchesMetadata(Achievement achievement, Func<string, bool> Match)
 		{
@@ -271,12 +271,12 @@ namespace SearchBarExtended.Patch
 			}
 			if (Settings.AchievementSide.Value && Match(template.PlayerSide switch
 			{
-				ETaskPlayerSide.All => "全部阵营",
-				ETaskPlayerSide.Savage => "Scav 拾荒者",
+				ETaskPlayerSide.All => LanguageText.Get("全部阵营"),
+				ETaskPlayerSide.Savage => LanguageText.Get("Scav 拾荒者"),
 				ETaskPlayerSide.Pmc => "PMC",
 				_ => "PMC " + template.PlayerSide
 			})) return true;
-			return Settings.AchievementStatus.Value && Match(StatusText(achievement));
+			return Settings.AchievementStatus.Value && LanguageText.AllowsStatus(achievement.IsComplete, _query) && Match(StatusText(achievement));
 		}
 
 		// SetupText runs for every recycled row, including rows scrolled in after filtering.
@@ -288,14 +288,16 @@ namespace SearchBarExtended.Patch
 				if (_screen == null || (!Building && !view.transform.IsChildOf(_screen.transform))) return;
 				bool title = Marks.Apply(view._titleText, _query, Settings.AchievementTitle.Value);
 				bool description = Marks.Apply(view._descriptionText, _query, Settings.AchievementDescription.Value);
-				bool status = Marks.Apply(view._unlockDateText, _query, Settings.AchievementStatus.Value);
+				var achievement = view.Achievement;
+				bool searchStatus = Settings.AchievementStatus.Value && achievement != null &&
+					LanguageText.AllowsStatus(achievement.IsComplete, _query);
+				bool status = Marks.Apply(view._unlockDateText, _query, searchStatus);
 				if (title || description || status) return;
 
 				// Rarity, side and completion aliases may have no literal label on the card.
-				var achievement = view.Achievement;
 				if (achievement?.Template == null) return;
 				bool Metadata(string value) => SearchMarks.CanHighlight(value, _query);
-				if (Settings.AchievementStatus.Value && Metadata(StatusText(achievement)))
+				if (searchStatus && Metadata(StatusText(achievement)))
 					Marks.Entire(view._unlockDateText);
 				else if (MatchesMetadata(achievement, Metadata))
 					Marks.Entire(view._titleText);
@@ -305,6 +307,8 @@ namespace SearchBarExtended.Patch
 
 		internal static void OnSettingsChanged(bool highlightOnly)
 		{
+			if (_input != null && RuntimeCompat.As<TMP_Text>(_input.placeholder) is TMP_Text hint)
+				hint.text = LanguageText.Get("搜索成就");
 			if (highlightOnly)
 			{
 				Marks.Clear();

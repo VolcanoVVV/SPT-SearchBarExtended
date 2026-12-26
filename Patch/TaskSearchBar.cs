@@ -30,7 +30,24 @@ namespace SearchBarExtended.Patch
 	internal static class QuestSearchBarBuilder
 	{
 		private const string SearchBarName = "QuestSearchBar";
+#if SPT_5_0_IL2CPP
+		private static string PlaceholderText => LanguageText.Get("搜索任务");
+
+		internal static void TranslatePlaceholders()
+		{
+			var fields = new TMP_InputField[_placeholderDefaults.Count];
+			_placeholderDefaults.Keys.CopyTo(fields, 0);
+			foreach (var input in fields)
+			{
+				if (input == null) continue;
+				_placeholderDefaults[input] = PlaceholderText;
+				var label = RuntimeCompat.As<TMP_Text>(input.placeholder);
+				if (label != null && !input.isFocused) label.text = PlaceholderText;
+			}
+		}
+#else
 		private const string PlaceholderText = "搜索任务";
+#endif
 
 		private const float SearchBarHeight = 60f;
 		private const float SearchBarSpacing = 0f;

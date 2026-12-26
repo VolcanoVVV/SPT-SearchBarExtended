@@ -59,6 +59,9 @@ namespace SearchBarExtended
 				}
 				_harmony = new Harmony(PluginGuid);
 				ApplyPatchesIndividually();
+#if SPT_5_0_IL2CPP
+				RunCoroutine(WatchLanguage());
+#endif
 				Logger.LogInfo(string.Format(
 					"SearchBarExtended {0} loaded. Flea min length: CJK={1}, Latin={2}, debounce={3:0.00}s.",
 					PluginVersion,
@@ -145,21 +148,61 @@ namespace SearchBarExtended
 			}
 		}
 
+#if SPT_5_0_IL2CPP
+		// Culture is initialized after the plugin. Poll on the Unity thread so a
+		// recreated LocalizationManager does not leave a stale IL2CPP subscription.
+		private IEnumerator WatchLanguage()
+		{
+			string last = null;
+			bool reportedError = false;
+			while (Instance == this)
+			{
+				yield return new UnityEngine.WaitForSecondsRealtime(0.5f);
+				try
+				{
+					string culture = EFT.LocalizationManager._instance?.Culture;
+					if (string.IsNullOrEmpty(culture) || culture == last) continue;
+					last = culture;
+					LanguageText.Select(culture);
+					Settings.Localized.Translate();
+					if (Settings.IsPinyinSearchEnabled) PinyinSearch.Initialize();
+					Logger.LogInfo("Search language " + LanguageText.Code + " (" + culture + ")");
+					QuestSearchBarBuilder.TranslatePlaceholders();
+					OnSettingChanged(this, null);
+					LocalizedConfig.RefreshWindow();
+				}
+				catch (Exception ex)
+				{
+					if (!reportedError) Logger.LogError("Search language refresh failed. " + ex);
+					reportedError = true;
+				}
+			}
+		}
+#endif
+
 		private void OnSettingChanged(object sender, SettingChangedEventArgs args)
 		{
 			try
 			{
 				PinyinSearch.ClearCache();
 #if SPT_5_0_IL2CPP
-				var setting = args.ChangedSetting;
-				bool shared = setting == Settings.ModEnabled || setting == Settings.EnablePinyinSearch ||
+				var setting = args?.ChangedSetting;
+				bool rules = setting == null || setting.Definition.Section == LocalizedConfig.LanguageSection ||
+					setting == Settings.ModEnabled;
+				if (rules)
+				{
+					Settings.Localized.ApplyRules();
+					EnglishNames.Refresh();
+				}
+				bool shared = rules || setting == Settings.EnablePinyinSearch ||
 					setting == Settings.EnablePinyinInitialSearch || setting == Settings.PinyinSearchMinimumLength;
-				bool highlighting = setting == Settings.HighlightColor || setting == Settings.EnablePinyinResultHighlight;
-				if (shared || highlighting || setting.Definition.Section == Settings.StorySection)
+				bool highlighting = setting != null && (setting == Settings.HighlightColor ||
+					setting == Settings.EnablePinyinResultHighlight || setting == Settings.Localized.ExtendedHighlight);
+				if (shared || highlighting || setting?.Definition.Section == Settings.StorySection)
 					StorySearch.OnSettingsChanged(highlighting || setting == Settings.StoryHighlight);
-				if (shared || highlighting || setting.Definition.Section == Settings.AchievementsSection)
+				if (shared || highlighting || setting?.Definition.Section == Settings.AchievementsSection)
 					AchievementSearch.OnSettingsChanged(highlighting || setting == Settings.AchievementHighlight);
-				if (shared || setting.Definition.Section == Settings.CharacterTasksSection)
+				if (shared || setting?.Definition.Section == Settings.CharacterTasksSection)
 					CharacterTaskSearch.Refresh();
 #endif
 #if !SPT_3_11
@@ -188,6 +231,8 @@ namespace SearchBarExtended
 			{
 				Config.SettingChanged -= OnSettingChanged;
 #if SPT_5_0_IL2CPP
+				LanguageSearch.Configure(SearchRules.None);
+				EnglishNames.Shutdown();
 				StorySearch.Shutdown();
 				AchievementSearch.Shutdown();
 #endif

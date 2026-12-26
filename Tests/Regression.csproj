@@ -1,9 +1,15 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
+    <DefineConstants>$(DefineConstants);SEARCH_TESTS</DefineConstants>
     <OutputType>Exe</OutputType>
   </PropertyGroup>
   <ItemGroup>
+    <EmbeddedResource Include="../IL2CPP/readings.tsv.gz" LogicalName="SearchBarExtended.readings.gz" />
+    <EmbeddedResource Include="../IL2CPP/translations.txt" LogicalName="SearchBarExtended.translations" />
+    <Compile Include="../IL2CPP/LanguageText.cs" />
+    <Compile Include="../IL2CPP/LanguageSearch.cs" />
+    <Compile Include="../IL2CPP/Japanese.cs" />
     <Compile Include="../Patch/PinyinSearch.cs" />
     <Compile Include="../Patch/SearchHighlight.cs" />
     <Compile Include="../IL2CPP/SearchMarks.cs" />

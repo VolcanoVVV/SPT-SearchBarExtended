@@ -5,7 +5,7 @@
 <h1 align="center">火山家的搜索栏修复&拓展</h1>
 
 <p align="center">
-  <strong>Volcano SearchBarExtended</strong> · SPT 中文搜索、拼音匹配与结果高亮
+  <strong>Volcano SearchBarExtended</strong> · SPT 多语言搜索、读音匹配与结果高亮
 </p>
 <p align="center">
   <a href="https://github.com/VolcanoVVV/SPT-SearchBarExtended/releases/latest">下载 SPT 5.0 版</a> ·
@@ -13,6 +13,10 @@
   <a href="#配置">F12 设置</a> ·
   <a href="CHANGELOG.md">更新日志</a>
 </p>
+
+**SPT 5.0 开发版** 已加入五语 F12 设置与本地搜索规则。此改动位于 `main`，已发布的 v1.6.0 下载包仍为原版。详见 [多语言用法、词库出处与许可](docs/languages.md)。
+
+[中文 · English · Русский · 日本語 · 한국어](docs/languages.md) — The SPT 5.0 source build follows the game language. It includes Chinese pinyin, Russian transliteration, Japanese kana, romaji and kanji readings, Korean initial consonants and English item aliases.
 
 在跳蚤市场输入 `ls` 找到“螺栓”，在剧情页输入 `feiji` 跳到提及“飞机”的记录，或在成就页输入 `hg` 找到目标含“海关”的成就。模组支持中文单字、全拼和拼音首字母搜索。
 
@@ -40,6 +44,7 @@
 | 跳蚤市场搜索 | ✓ | ✓ | ✓ | ✓ |
 | 手册与预设配装搜索 | ✓ | ✓ | ✓ | ✓ |
 | 商人任务列表搜索 | ✓ | ✓ | ✓ | ✓ |
+| 五语 F12 与语言专属搜索 | — | — | — | ✓ |
 | 角色任务页拼音搜索 | — | — | — | ✓ |
 | 剧情搜索与自动定位 | — | — | — | ✓ |
 | 成就搜索栏 | — | — | — | ✓ |
@@ -80,6 +85,20 @@ BepInEx/config/com.Volcano.searchbarextended.cfg
 - 跳蚤市场、手册、预设配装、任务列表和仓库窗口各自的搜索历史选项。
 - 搜索结果高亮颜色。
 
+### SPT 5.0 多语言搜索
+
+切换游戏语言后，F12 会自动更新模组名、分组、选项和说明。原有配置键保持不变。中文沿用拼音设置，非中文界面只显示对应语言的扩展选项。未适配的语言回退到英语。
+
+| 语言 | 输入示例 | 匹配示例 |
+| --- | --- | --- |
+| 中文 | `luoshuan`、`ls` | 螺栓 |
+| English | `ak74` | AK-74 |
+| Русский | `bolty` | Болты |
+| 日本語 | `ぼると`、`boruto`、`でんし` | ボルト、電子部品 |
+| 한국어 | `ㅂㅌ`、`드ㄹ` | 볼트、드라이버 |
+
+非英语界面还可启用英文物品别名。查找范围、输入习惯、词库重建步骤和限制见 [语言指南](docs/languages.md)。
+
 ### SPT 5.0 角色界面
 
 在 F12 的 **火山家的搜索栏修复&拓展** 中调整以下三组设置。三个页面共用“3. 拼音搜索”的总开关、首字母开关和最小长度。
@@ -88,7 +107,7 @@ BepInEx/config/com.Volcano.searchbarextended.cfg
 - **6. 成就** 在统计文字和进度条之间显示搜索框，背景高度随搜索栏调整。可按名称、描述、成就目标、稀有度、适用阵营或达成状态筛选。输入 `lxj` 或 `lvxingjia` 搜索“旅行家”，也可试试“撤离”“普通”或“未达成”。只搜索原列表中的公开条目，排序时保留关键词，点击 `×` 恢复完整列表。右侧显示命中数，顶部进度仍统计全部成就。可独立关闭搜索栏或会话内的搜索历史。开启“成就目标”后，输入 `海关`、`haiguan` 或 `hg` 可以找到“旅行家”。鼠标悬停在进度条上时，目标提示框会高亮“海关”。此功能只搜索游戏公开展示的目标。
 - **7. 剧情** 在剧情页右上角输入“飞机”、`feiji` 或章节首字母（例如 `ylxc`）。搜索范围包含已开放的章节标题、已获得的记录、可见目标和提示。输入停顿后自动跳转到第一项，按 `‹` 或 `›` 在结果之间循环切换。计数按标题、记录或目标计算，同一段中的多次命中合为一项。
 
-剧情和成就各有“高亮搜索结果”开关，颜色沿用“3. 任务列表”中的“高亮颜色设置”。关闭“3. 拼音搜索”中的“高亮拼音匹配结果”仍保留原文高亮。按稀有度、阵营等没有独立文字的字段筛选时，成就卡片会标记名称，按达成状态筛选时标记状态或日期。
+剧情和成就各有“高亮搜索结果”开关，颜色沿用“3. 任务列表”中的“高亮颜色设置”。关闭中文版的“高亮拼音与英文别名”仍保留原文高亮。按稀有度、阵营等没有独立文字的字段筛选时，成就卡片会标记名称，按达成状态筛选时标记状态或日期。
 
 ## 从源代码构建
 
@@ -145,7 +164,7 @@ dotnet build SearchBarExtended.sln -c 4.1-Release -p:DeployToGame=false
 
 ### 回归测试
 
-安装 .NET 10 SDK 后可独立运行搜索和高亮测试。测试使用项目自带的拼音库，无需启动游戏。
+安装 .NET 10 SDK 后可独立运行搜索和高亮测试。测试使用项目自带的拼音库、日语读音表和五语资源，无需启动游戏。
 
 ```powershell
 dotnet run --project Tests/Regression.csproj -c Release
@@ -176,4 +195,4 @@ dotnet run --project Tests/Regression.csproj -c Release -- bin/5.0-IL2CPP/Releas
 
 项目代码使用 [MIT License](LICENSE)。
 
-拼音功能使用 `hyjiacan.pinyin4net 4.1.1`，其许可信息见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
+中文使用 [hyjiacan.pinyin4net 4.1.1](https://www.nuget.org/packages/hyjiacan.pinyin4net/4.1.1)，日语读音表源自 [MeCab IPADIC](https://github.com/taku910/mecab/tree/61b90ba6e669dc2d7d533d4a80d206f3b31d52b1/mecab-ipadic)。详见 [来源和生成方法](docs/languages.md) 与 [完整许可](THIRD_PARTY_NOTICES.md)。

@@ -81,6 +81,10 @@ namespace SearchBarExtended.Patch
 			}
 
 			string highlighted = MarkMatchPreservingTags(original, query);
+#if SPT_5_0_IL2CPP
+			if (highlighted == original && PinyinSearch.HighlightEnabled && EnglishNames.Matches(view.Node?.Data?.Name, query))
+				highlighted = MarkMatchPreservingTags(original, StripTags(original));
+#endif
 			if (!string.Equals(highlighted, original, StringComparison.Ordinal))
 			{
 				label.richText = true;

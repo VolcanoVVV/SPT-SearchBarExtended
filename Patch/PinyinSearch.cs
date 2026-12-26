@@ -90,6 +90,22 @@ namespace SearchBarExtended.Patch
 			}
 			int sourceStart;
 			int sourceLength;
+			return TryGetExtendedRange(text, query, out sourceStart, out sourceLength);
+		}
+
+		internal static bool HighlightEnabled =>
+#if SPT_5_0_IL2CPP
+			Settings.ExtendedHighlightEnabled;
+#else
+			Settings.IsPinyinResultHighlightEnabled;
+#endif
+
+		internal static bool TryGetExtendedRange(string text, string query, out int sourceStart, out int sourceLength)
+		{
+#if SPT_5_0_IL2CPP || SEARCH_TESTS
+			if (!string.IsNullOrEmpty(text) && !string.IsNullOrEmpty(query) &&
+				LanguageSearch.Match(text, query, out sourceStart, out sourceLength)) return true;
+#endif
 			return TryGetPinyinMatchRange(text, query, out sourceStart, out sourceLength);
 		}
 
@@ -149,6 +165,9 @@ namespace SearchBarExtended.Patch
 
 		internal static void WarmText(string text)
 		{
+#if SPT_5_0_IL2CPP
+			LanguageSearch.Warm(text);
+#endif
 			if (string.IsNullOrEmpty(text) || !ContainsCjk(text) || !Settings.IsPinyinSearchEnabled || !Initialize() ||
 				_cache.ContainsKey(text))
 			{

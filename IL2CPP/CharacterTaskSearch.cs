@@ -17,13 +17,13 @@ namespace SearchBarExtended.Patch
 		internal static void Supplement(Quest quest, string query, ref EFilterSource source, EFilterSource field)
 		{
 			if (Settings.CharacterPinyin?.Value != true || (source & field) != 0 ||
-				!PinyinSearch.CanMatchPinyin(query) || quest == null) return;
+				!Settings.IsModEnabled || string.IsNullOrWhiteSpace(query) || quest == null) return;
 
 			try
 			{
 				var template = quest.Template;
 				if (template == null) return;
-				bool Match(string value) => PinyinSearch.TryGetPinyinMatchRange(
+				bool Match(string value) => PinyinSearch.TryGetExtendedRange(
 					SearchHighlight.StripTags(value), query, out _, out _);
 
 				bool found = field switch
@@ -37,7 +37,7 @@ namespace SearchBarExtended.Patch
 						Match((template.LocationId + " Name").Localized(null)),
 					EFilterSource.Target => Settings.CharacterTargets.Value &&
 						Match(QuestSearchFilterManager.ExtractObjectivesText(quest, characterPage: true)),
-					EFilterSource.Items => Settings.CharacterRewards.Value && MatchesReward(template, Match),
+					EFilterSource.Items => Settings.CharacterRewards.Value && MatchesReward(template, Match, query),
 					_ => false
 				};
 				if (found) source |= field;
@@ -46,21 +46,21 @@ namespace SearchBarExtended.Patch
 			{
 				if (_reportedError) return;
 				_reportedError = true;
-				SearchBarExtendedPlugin.LogError("Character task pinyin skipped a field (" + field + "): " + ex);
+				SearchBarExtendedPlugin.LogError("Character task search skipped a field (" + field + "): " + ex);
 			}
 		}
 
-		private static bool MatchesReward(QuestTemplate template, Func<string, bool> match)
+		private static bool MatchesReward(QuestTemplate template, Func<string, bool> match, string query)
 		{
-			if (MatchesItems(template.RewardsInfo, match)) return true;
+			if (MatchesItems(template.RewardsInfo, match, query)) return true;
 			// Most regular quests only provide the per-status reward lists.
 			var rewards = template.Rewards;
 			return rewards != null &&
-				((rewards.TryGetValue(EQuestStatus.Started, out var start) && MatchesItems(start, match)) ||
-				 (rewards.TryGetValue(EQuestStatus.Success, out var success) && MatchesItems(success, match)));
+				((rewards.TryGetValue(EQuestStatus.Started, out var start) && MatchesItems(start, match, query)) ||
+				 (rewards.TryGetValue(EQuestStatus.Success, out var success) && MatchesItems(success, match, query)));
 		}
 
-		private static bool MatchesItems(Il2CppSystem.Collections.Generic.IReadOnlyList<QuestReward> rewards, Func<string, bool> match)
+		private static bool MatchesItems(Il2CppSystem.Collections.Generic.IReadOnlyList<QuestReward> rewards, Func<string, bool> match, string query)
 		{
 			if (rewards == null) return false;
 			foreach (var reward in rewards)
@@ -72,7 +72,7 @@ namespace SearchBarExtended.Patch
 				{
 					if (item == null) continue;
 					string id = item._tpl.ToString();
-					if (match((id + " Name").Localized(null)) || match((id + " ShortName").Localized(null))) return true;
+					if (EnglishNames.Matches(id + " Name", query) || match((id + " Name").Localized(null)) || match((id + " ShortName").Localized(null))) return true;
 				}
 			}
 			return false;

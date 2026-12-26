@@ -17,7 +17,7 @@ namespace SearchBarExtended
 
 		internal static bool ShowAchievementBar => IsModEnabled && AchievementBar?.Value == true;
 
-		private static void BindCharacterSearch(ConfigFile config)
+		private static void BindCharacterSearch(LocalizedConfig config)
 		{
 			CharacterPinyin = config.Bind(CharacterTasksSection, "启用拼音搜索", true, "在支线任务和行动任务的原生搜索栏中补充拼音匹配，沿用全局拼音设置。关闭下列选项只影响拼音，不改变原生搜索。");
 			CharacterTitle = config.Bind(CharacterTasksSection, "任务标题", true, "使用拼音搜索任务名称。");

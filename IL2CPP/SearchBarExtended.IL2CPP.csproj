@@ -20,6 +20,8 @@
     <DeployToGame Condition="'$(DeployToGame)' == ''">true</DeployToGame>
   </PropertyGroup>
   <ItemGroup>
+    <EmbeddedResource Include="readings.tsv.gz" LogicalName="SearchBarExtended.readings.gz" />
+    <EmbeddedResource Include="translations.txt" LogicalName="SearchBarExtended.translations" />
     <Compile Include="*.cs" />
     <Compile Include="..\plugin.cs" Link="plugin.cs" />
     <Compile Include="..\Setting.cs" Link="Setting.cs" />

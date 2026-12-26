@@ -72,13 +72,28 @@ namespace SearchBarExtended
 #if !SPT_3_11
 		internal static float StashSearchDebounceSecondsValue => Mathf.Clamp(StashSearchDebounceSeconds != null ? StashSearchDebounceSeconds.Value : 0.15f, 0.05f, 1f);
 #endif
-		internal static bool IsPinyinSearchEnabled => IsModEnabled && (EnablePinyinSearch == null || EnablePinyinSearch.Value);
+		internal static bool IsPinyinSearchEnabled => IsModEnabled &&
+#if SPT_5_0_IL2CPP
+			LanguageText.Code == "ch" &&
+#endif
+			(EnablePinyinSearch == null || EnablePinyinSearch.Value);
 		internal static bool IsPinyinInitialSearchEnabled => IsPinyinSearchEnabled && (EnablePinyinInitialSearch == null || EnablePinyinInitialSearch.Value);
 		internal static bool IsPinyinResultHighlightEnabled => IsPinyinSearchEnabled && (EnablePinyinResultHighlight == null || EnablePinyinResultHighlight.Value);
 		internal static int PinyinSearchMinimumLengthValue => Mathf.Clamp(PinyinSearchMinimumLength != null ? PinyinSearchMinimumLength.Value : 2, 1, 6);
 
-		internal static void Bind(ConfigFile config)
+#if SPT_5_0_IL2CPP
+		internal static LocalizedConfig Localized;
+		internal static bool ExtendedHighlightEnabled => IsModEnabled && (LanguageText.Code == "ch"
+			? EnablePinyinResultHighlight?.Value != false : Localized?.ExtendedHighlight?.Value != false);
+#endif
+
+		internal static void Bind(ConfigFile file)
 		{
+#if SPT_5_0_IL2CPP
+			var config = Localized = new LocalizedConfig(file);
+#else
+			var config = file;
+#endif
 			ModEnabled = config.Bind("1. 通用", "模组启用", true, "控制整个模组是否启用。");
 			FixFleaSearch = config.Bind("1. 通用", "跳蚤市场 搜索修复", true, "修复跳蚤市场搜索的最小长度和防抖时间。");
 			FixHandbookSearch = config.Bind("1. 通用", "手册与预设配装 搜索修复", true, "修复手册和预设配装分类搜索的最小长度、防抖时间与拼音匹配。");
@@ -150,8 +165,9 @@ namespace SearchBarExtended
 
 #if SPT_5_0_IL2CPP
 			BindCharacterSearch(config);
+			config.BindRules();
 #endif
-			RemoveLegacyEntries(config);
+			RemoveLegacyEntries(file);
 		}
 
 		internal static int GetFleaSearchMinLength(string text)
@@ -223,6 +239,9 @@ namespace SearchBarExtended
 			for (int i = 0; i < text.Length; i++)
 			{
 				char c = text[i];
+#if SPT_5_0_IL2CPP
+				if (Patch.LanguageSearch.IsEastAsian(c)) return true;
+#endif
 				if ((c >= '\u3400' && c <= '\u4DBF') ||
 					(c >= '\u4E00' && c <= '\u9FFF') ||
 					(c >= '\uF900' && c <= '\uFAFF'))

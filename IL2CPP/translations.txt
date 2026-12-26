@@ -1,0 +1,64 @@
+火山家的搜索栏修复&拓展|Volcano's Search Bar Fixes & Extensions|Volcano — исправления и расширения поиска|Volcanoの検索バー修正・拡張|Volcano 검색창 수정 및 확장
+1. 通用|1. General|1. Общие|1. 全般|1. 일반
+2. 跳蚤市场|2. Flea market|2. Барахолка|2. フリーマーケット|2. 플리마켓
+3. 手册与预设配装|3. Handbook and presets|3. Справочник и сборки|3. ハンドブックとプリセット|3. 도감 및 프리셋
+3. 任务列表|3. Trader quests|3. Задания торговцев|3. トレーダータスク|3. 상인 임무
+4. 仓库搜索|4. Stash|4. Схрон|4. スタッシュ|4. 보관함
+5. 角色任务页|5. Character tasks|5. Задания персонажа|5. キャラクターのタスク|5. 캐릭터 임무
+6. 成就|6. Achievements|6. Достижения|6. 実績|6. 업적
+7. 剧情|7. Story|7. Сюжет|7. ストーリー|7. 스토리
+8. 搜索语言|8. Search language|8. Язык поиска|8. 検索言語|8. 검색 언어
+搜索任务|Search quests|Поиск заданий|タスクを検索|임무 검색
+搜索剧情|Search story|Поиск по сюжету|ストーリーを検索|스토리 검색
+搜索成就|Search achievements|Поиск достижений|実績を検索|업적 검색
+{0} 项|Matches {0}|Найдено {0}|{0} 件|{0}개
+已达成 已完成|Unlocked Completed Earned|Получено Выполнено Открыто|達成済み 取得済み 解除済み|달성 완료 획득
+尚未达成 未完成|Locked Incomplete Pending Not earned yet|Закрыто Не получено Не выполнено Еще не получено|未達成 未取得 未解除 未獲得|미달성 미완료 미획득 아직 획득하지 않음
+全部阵营|All factions Any|Все стороны|全陣営|모든 진영
+Scav 拾荒者|Scav|Scav Дикий|Scav スカブ|Scav 스캐브
+模组启用|Enable mod~Enable all configured search features.|Включить мод~Включить выбранные функции поиска.|MODを有効化~設定した検索機能を有効にします。|모드 활성화~설정한 검색 기능을 사용합니다.
+跳蚤市场 搜索修复|Flea market search~Apply custom length, delay and matching rules.|Поиск на барахолке~Применять настройки длины, задержки и поиска.|フリーマーケット検索~文字数、待ち時間、検索方式を適用します。|플리마켓 검색~글자 수, 지연 시간 및 검색 규칙을 적용합니다.
+手册与预设配装 搜索修复|Handbook and presets~Customize category search in both screens.|Справочник и сборки~Настроить поиск по категориям в обоих окнах.|ハンドブックとプリセット~両画面のカテゴリ検索を拡張します。|도감 및 프리셋~두 화면의 분류 검색을 확장합니다.
+仓库搜索优化|Stash search~Cache item names and delay filtering while typing.|Поиск в схроне~Кэшировать названия и ждать окончания ввода.|スタッシュ検索~名前をキャッシュし、入力中の絞り込みを遅らせます。|보관함 검색~이름을 캐시하고 입력 중 필터링을 지연합니다.
+任务列表 搜索栏|Trader quest search bar~Show a search field above trader quests.|Поиск заданий торговца~Показать строку над списком заданий.|トレーダー検索欄~タスク一覧の上に検索欄を表示します。|상인 임무 검색창~상인 임무 목록 위에 검색창을 표시합니다.
+搜索栏中文最小长度|East Asian minimum~Minimum number of East Asian characters.|Минимум для иероглифов~Минимальная длина для восточноазиатского текста.|日本語の最小文字数~漢字や仮名を含む検索に必要な文字数です。|한글 최소 글자 수~한글이나 자모가 포함된 검색어의 최소 길이입니다.
+搜索栏英文数字最小长度|Minimum length~Minimum length for letters and numbers. The game uses 3.|Минимальная длина~Минимум букв или цифр. В игре по умолчанию 3.|英数字の最小文字数~英数字で検索する際の最小文字数です。標準は3です。|영숫자 최소 길이~영문 및 숫자 검색의 최소 길이입니다. 게임 기본값은 3입니다.
+搜索防抖时间（秒）|Search delay (s)~Wait this many seconds after the last keystroke.|Задержка поиска (с)~Время ожидания после последнего ввода.|検索の待ち時間（秒）~最後の入力から検索までの秒数です。|검색 지연 시간(초)~마지막 입력 후 검색할 때까지 기다리는 시간입니다.
+保持搜索历史|Remember search~Restore the last query when reopening this screen.|Запоминать запрос~Восстановить запрос при следующем открытии окна.|検索履歴を保持~画面を開き直すと前の検索語を復元します。|검색어 기억~화면을 다시 열 때 이전 검색어를 복원합니다.
+手册 保持搜索历史|Remember handbook search~Restore the last handbook query.|Запрос в справочнике~Восстановить последний запрос в справочнике.|ハンドブックの履歴~前回のハンドブック検索を復元します。|도감 검색어 기억~최근 도감 검색어를 복원합니다.
+预设配装 保持搜索历史|Remember preset search~Restore the last preset query.|Запрос в сборках~Восстановить последний запрос в сборках.|プリセットの履歴~前回のプリセット検索を復元します。|프리셋 검색어 기억~최근 프리셋 검색어를 복원합니다.
+允许搜索任务标题|Quest title~Match quest names.|Название задания~Искать по названию задания.|タスク名~タスクの名前を検索します。|임무명~임무 이름을 검색합니다.
+允许搜索任务说明|Quest description~Include the description text.|Описание задания~Искать в описании задания.|タスクの説明~説明文も検索します。|임무 설명~설명도 검색합니다.
+允许搜索任务目标|Objectives~Include objective text.|Цели~Искать по тексту целей.|目標~目標の文章も検索します。|목표~목표 내용도 검색합니다.
+允许搜索任务地点|Location~Include the quest map.|Локация~Учитывать карту задания.|場所~対象マップも検索します。|지역~임무 지도도 검색합니다.
+允许搜索未接受的任务目标|Unaccepted objectives~Include objectives before accepting a quest.|Цели непринятых заданий~Искать по целям до принятия задания.|未受注の目標~受注前のタスクの目標も含めます。|수락 전 목표~수락하지 않은 임무의 목표도 포함합니다.
+高亮颜色设置|Highlight color~Shared by all search screens.|Цвет выделения~Общий цвет для всех окон поиска.|強調色~すべての画面で使用する色です。|강조 색상~모든 검색 화면에서 사용하는 색상입니다.
+启用拼音搜索|Extended matching~Add language rules to side and operational tasks. Native matches are preserved.|Расширенный поиск~Применять языковые правила к побочным и оперативным заданиям, сохраняя обычные совпадения.|拡張検索~サイドタスクとデイリー等の通常検索に言語別の検索を追加します。|확장 검색~기존 검색을 유지하고 부가 및 작전 임무에 언어별 규칙을 추가합니다.
+任务标题|Task name~Apply extra matching to titles.|Название~Расширить поиск по названию.|タスク名~名前に拡張検索を適用します。|임무명~이름에 확장 검색을 적용합니다.
+任务说明|Task description~Apply extra matching to descriptions.|Описание~Расширить поиск в описании.|タスクの説明~説明に拡張検索を適用します。|임무 설명~설명에 확장 검색을 적용합니다.
+商人|Trader~Match nicknames and full names.|Торговец~Искать по прозвищу и полному имени.|トレーダー~通称とフルネームを検索します。|상인~별명과 전체 이름을 검색합니다.
+地点|Location~Apply extra matching to map names.|Локация~Расширить поиск по карте.|場所~マップ名に拡張検索を適用します。|지역~지도 이름에 확장 검색을 적용합니다.
+任务目标|Task objectives~Include objectives and subgoals of accepted tasks.|Цели задания~Учитывать цели и подцели принятых заданий.|タスクの目標~受注済みの目標と副目標を含めます。|임무 목표~수락한 임무의 목표와 하위 목표를 포함합니다.
+奖励物品|Rewards~Include visible reward item names and short names.|Награды~Учитывать названия и сокращения открытых наград.|報酬~公開済みの報酬の正式名と略称を含めます。|보상~공개된 보상 아이템 이름과 약칭을 포함합니다.
+显示搜索栏|Show search bar~Show the search field on this page.|Строка поиска~Показать поле поиска на этой странице.|検索欄を表示~この画面で検索欄を表示します。|검색창 표시~이 화면에 검색창을 표시합니다.
+成就名称|Achievement name~Search achievement titles.|Название достижения~Искать по названию достижения.|実績名~実績のタイトルを検索します。|업적명~업적 이름을 검색합니다.
+成就描述|Description~Search the unlock requirements.|Описание~Искать по условиям получения.|説明~解除条件を検索します。|설명~달성 조건을 검색합니다.
+成就目标|Objectives~Search visible objectives. Hover over the progress bar to see matches.|Цели~Искать открытые цели. Наведите курсор на шкалу прогресса для просмотра.|目標~公開済みの目標を検索します。進捗バーにカーソルを合わせて確認できます。|목표~공개된 목표를 검색합니다. 진행률 표시줄에 마우스를 올리면 일치 항목이 보입니다.
+稀有度|Rarity~Match localized or English rarity names.|Редкость~Искать по редкости на русском или английском.|レア度~日本語または英語のレア度で検索します。|희귀도~한국어 또는 영어 희귀도로 검색합니다.
+适用阵营|Faction~Filter by faction or all factions.|Сторона~Искать по стороне или по всем сторонам.|陣営~陣営や全陣営で検索します。|진영~해당 진영 또는 모든 진영으로 검색합니다.
+达成状态|Status~Search for unlocked or locked achievements.|Статус~Поиск по словам «получено» и «закрыто».|達成状況~達成済みや未達成で検索します。|달성 상태~달성 또는 미달성으로 찾습니다.
+高亮搜索结果|Highlight matches~Use the shared highlight color for matches and objective tooltips.|Подсветка результатов~Выделять совпадения и цели в подсказках общим цветом.|検索結果を強調~一致箇所や目標のツールチップを共通の色で強調します。|검색 결과 강조~일치하는 내용과 목표 툴팁에 공통 강조 색상을 적용합니다.
+章节名称|Chapter name~Search visible chapter names.|Название главы~Искать по названиям доступных глав.|チャプター名~表示可能な章の名前を検索します。|챕터명~표시된 챕터 이름을 검색합니다.
+剧情记录|Story notes~Jump to the matching passage in unlocked notes.|Записи~Перейти к совпадению в открытых записях.|記録~入手済みの記録で一致する段落に移動します。|스토리 기록~획득한 기록에서 일치하는 문단으로 이동합니다.
+剧情目标|Story objectives~Include visible objectives, optional steps and hints.|Цели сюжета~Учитывать доступные цели, дополнительные задачи и подсказки.|ストーリー目標~公開済みの目標、任意の目標、ヒントを含めます。|스토리 목표~공개된 목표, 선택 목표 및 힌트를 포함합니다.
+英文物品别名|English item names~Match local items by their English name or short name.|Английские названия~Искать предметы по полному или краткому английскому названию.|英語のアイテム名~英語の正式名や略称でも検索します。|영어 아이템 이름~영어 전체 이름이나 약칭으로도 검색합니다.
+扩展匹配高亮|Highlight extended matches~Mark results found using language rules.|Подсветка расширенного поиска~Выделять совпадения по языковым правилам.|拡張検索の強調~読みや表記ゆれで一致した箇所を強調します。|확장 검색 강조~언어별 규칙으로 찾은 부분을 강조합니다.
+Ignore separators|Ignore separators~Match AK-74 with ak74 or AK 74.|Пропуск разделителей~Находить АК-74 по запросу АК74.|区切りを無視~AK74でAK-74を検索できます。|구분 기호 무시~AK74로 AK-74를 찾습니다.
+Fold Yo|Treat ё as е~Match either Russian spelling.|Не различать ё и е~Находить «ёлка» по запросу «елка».|ё と е を同一視~ロシア語の表記ゆれを吸収します。|ё와 е 구분 안 함~두 표기를 함께 검색합니다.
+Transliterate|Latin transliteration~Use Latin letters for Russian words.|Транслитерация~Искать кириллицу латиницей, например bolty для «болты».|ローマ字転写~ロシア語をラテン文字で検索します。|라틴 문자 전사~러시아어를 라틴 문자로 검색합니다.
+Kana|Kana and width~Match both kana systems and width variants.|Кана и ширина~Учитывать варианты каны и ширины символов.|かな・全角半角の統一~ぼると、ボルト、ﾎﾞﾙﾄを同じ語として扱います。|가나 및 문자 폭~가나와 전각 및 반각을 통합합니다.
+Romaji|Romaji~Search kana using Latin letters.|Ромадзи~Искать кану латиницей.|ローマ字検索~boruto でボルトを検索します。2文字から有効です。|로마자 검색~라틴 문자로 가나를 검색합니다.
+Kanji|Kanji readings~Use the offline IPADIC reading table.|Чтения кандзи~Использовать локальный словарь IPADIC.|漢字の読みで検索~内蔵のIPADICで読みを推定します。例「でんし」で「電子」。|한자 읽기~내장 IPADIC으로 일본어 한자 발음을 찾습니다.
+Choseong|Initial consonants~Use Korean initial consonants.|Начальные согласные~Искать по начальным согласным.|初声検索~ハングルの初声で検索します。|초성 검색~ㅂㅌ로 볼트를 찾습니다.
+Jamo|Jamo input~Match partially typed Korean syllables.|Ввод чамо~Искать по частично введённым слогам.|字母で検索~入力途中のハングルを検索します。|자모 검색~입력 중인 자모나 완성되지 않은 음절도 검색합니다.
+Spaces|Ignore spaces~Match Korean words across spaces.|Без пробелов~Игнорировать пробелы в корейском тексте.|空白を無視~韓国語の分かち書きを無視します。|띄어쓰기 무시~검색어와 대상의 공백을 무시합니다.

@@ -31,7 +31,13 @@ namespace SearchBarExtended.Patch
 	{
 		private static void Postfix(BrowseCategoriesPanel __instance, CategoryNodes nodes)
 		{
-			if (!CategorySearchScope.IsEnabled(__instance) || !Settings.IsPinyinSearchEnabled || nodes == null ||
+			if (!CategorySearchScope.IsEnabled(__instance) ||
+#if SPT_5_0_IL2CPP
+				(!Settings.IsPinyinSearchEnabled && LanguageSearch.Rules == SearchRules.None) ||
+#else
+				!Settings.IsPinyinSearchEnabled ||
+#endif
+				nodes == null ||
 				SearchBarExtendedPlugin.Instance == null)
 			{
 				return;
@@ -141,7 +147,7 @@ namespace SearchBarExtended.Patch
 			bool available = _predicateType != null && _panelMember != null && _queryMember != null && TargetMethod() != null;
 			if (!available)
 			{
-				SearchBarExtendedPlugin.LogError("The category-search predicate could not be resolved; category pinyin matching will be disabled.");
+				SearchBarExtendedPlugin.LogError("The category-search predicate could not be resolved; extended category matching will be disabled.");
 			}
 			return available;
 		}
@@ -158,13 +164,13 @@ namespace SearchBarExtended.Patch
 			SearchQuery searchQuery = _queryMember.GetValue(__instance) as SearchQuery;
 			string query = searchQuery?._text?.Trim();
 			if (string.IsNullOrEmpty(query) || query[0] == '#' ||
-				(query.Length >= 3 && !Settings.IsPinyinSearchEnabled)) return;
+				(query.Length >= 3 && !Settings.IsPinyinSearchEnabled && LanguageSearch.Rules == SearchRules.None)) return;
 
 			BrowseCategoriesPanel panel = _panelMember.GetValue(__instance) as BrowseCategoriesPanel;
 			if (panel == null || !CategorySearchScope.IsEnabled(panel) ||
 				query.Length < CategorySearchScope.GetMinimumLength(panel, query) || !panel.Allowed(x)) return;
 			string name = x.Data?.Name;
-			if (name != null) __result = PinyinSearch.Matches(name.Localized(null), query);
+			if (name != null) __result = PinyinSearch.Matches(name.Localized(null), query) || EnglishNames.Matches(name, query);
 		}
 
 		private static Type FindPredicateType()
@@ -192,7 +198,7 @@ namespace SearchBarExtended.Patch
 			bool available = _predicateType != null && _panelField != null && _valueField != null && TargetMethod() != null;
 			if (!available)
 			{
-				SearchBarExtendedPlugin.LogError("The category-search predicate could not be resolved; category pinyin matching will be disabled.");
+				SearchBarExtendedPlugin.LogError("The category-search predicate could not be resolved; extended category matching will be disabled.");
 			}
 			return available;
 		}

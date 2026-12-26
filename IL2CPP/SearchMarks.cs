@@ -10,7 +10,7 @@ namespace SearchBarExtended.Patch
 
 		internal static bool CanHighlight(string value, string query) =>
 			!string.IsNullOrEmpty(value) && (value.IndexOf(query, StringComparison.OrdinalIgnoreCase) >= 0 ||
-				(Settings.IsPinyinResultHighlightEnabled && PinyinSearch.Matches(value, query)));
+				(PinyinSearch.HighlightEnabled && PinyinSearch.Matches(value, query)));
 
 		internal bool Apply(TMP_Text label, string query, bool enabled = true)
 		{
